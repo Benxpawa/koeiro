@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "版本号（例: v0.13.5-zh）"
+        description: "版本号（例: v0.13.6）"
         required: true
-        default: "v0.13.5-zh"
+        default: "v0.13.6"
       publish:
         description: "同时创建/更新 Release 并上传安装包"
         type: boolean
@@ -25,7 +25,7 @@ permissions:
 
 env:
   PYTHONIOENCODING: utf-8
-  TAG: ${{ inputs.tag || 'v0.13.5-zh' }}
+  TAG: ${{ inputs.tag || 'v0.13.6' }}
 
 jobs:
   windows-setup:
@@ -38,7 +38,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      # 汉化版把 APP_VERSION 保持在 0.13.5，标签另加 -zh 后缀，所以跳过 tag 一致性检查。
       - name: 汉化自检
         shell: bash
         run: |
@@ -79,7 +78,7 @@ jobs:
         shell: bash
         run: |
           .venv/Scripts/python.exe tools/build_windows_setup.py \
-            --tag "$TAG" --rebuild --allow-dirty \
+            --tag "$TAG" --rebuild \
             --gui-python .venv/Scripts/python.exe
 
       - name: 上传 artifact
@@ -97,6 +96,6 @@ jobs:
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Koeiro $TAG 简体中文版" \
-              --notes "基于上游 0.13.5 的界面汉化版。安装后如需切换回日文界面，设置环境变量 KOEIRO_UI_LANG=ja。"
+              --notes "基于上游 0.13.5 的界面汉化版，版本号顺延为 0.13.6。安装后如需切换回日文界面，设置环境变量 KOEIRO_UI_LANG=ja。"
           fi
           gh release upload "$TAG" dist/setup/* --clobber
