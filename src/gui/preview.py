@@ -6,6 +6,7 @@ person can hear what a voice sounds like *before* committing to it in conversati
 so two settings can be compared back to back. The conversion runs in the worker process
 like every other inference; the GUI thread only plays the finished file.
 """
+from src.i18n import T
 import json
 import os
 import subprocess
@@ -37,7 +38,7 @@ def read_wav(path, rate=SAMPLE_RATE):
             width = stream.getsampwidth()
             frames = stream.readframes(stream.getnframes())
     except (wave.Error, EOFError, OSError) as error:
-        raise PreviewError('WAVファイルを読めませんでした: '+str(error)) from error
+        raise PreviewError(T('WAVファイルを読めませんでした: ')+str(error)) from error
     if width == 2:
         import numpy as np
         audio = np.frombuffer(frames, dtype='<i2').astype(np.float32)/32768.0
@@ -48,7 +49,7 @@ def read_wav(path, rate=SAMPLE_RATE):
         import numpy as np
         audio = (np.frombuffer(frames, dtype=np.uint8).astype(np.float32)-128.0)/128.0
     else:
-        raise PreviewError('未対応のWAV形式です（16bit/24bit/32bit/floatのみ）')
+        raise PreviewError(T('未対応のWAV形式です（16bit/24bit/32bit/floatのみ）'))
     import numpy as np
     if channels > 1:
         audio = audio.reshape(-1, channels).mean(axis=1)
@@ -93,14 +94,14 @@ def convert(source, model, enhancer='none', denoise=False, experiment='none', ti
     import numpy as np
     source = Path(source)
     if not source.is_file():
-        raise PreviewError('変換する音声が見つかりません。')
+        raise PreviewError(T('変換する音声が見つかりません。'))
     audio = read_wav(source)
     if not len(audio):
-        raise PreviewError('変換する音声が空です。')
+        raise PreviewError(T('変換する音声が空です。'))
     if len(audio) > MAX_SECONDS*SAMPLE_RATE:
         audio = audio[:MAX_SECONDS*SAMPLE_RATE]
     if float(np.max(np.abs(audio), initial=0.0)) < 1e-5:
-        raise PreviewError('変換する音声が無音です。')
+        raise PreviewError(T('変換する音声が無音です。'))
 
     from src.vc.client import worker_python as resolve
     from src.vc.voice_library import ROOT as library_root
@@ -137,25 +138,25 @@ def convert(source, model, enhancer='none', denoise=False, experiment='none', ti
             header, _ = receive(process.stdout)
             status = header.get('status')
             if status == 'Error':
-                raise PreviewError(header.get('error', '変換の準備に失敗しました。'))
+                raise PreviewError(header.get('error', T('変換の準備に失敗しました。')))
             if status == 'Ready':
                 ready = True
                 break
         if not ready:
-            raise PreviewError('変換ワーカーが時間内に準備できませんでした。')
+            raise PreviewError(T('変換ワーカーが時間内に準備できませんでした。'))
         send(process.stdin, {'op': 'utterance'}, audio)
         while True:
             header, result = receive(process.stdout)
             status = header.get('status')
             if status == 'Error':
-                raise PreviewError(header.get('error', '変換に失敗しました。'))
+                raise PreviewError(header.get('error', T('変換に失敗しました。')))
             if header.get('op') == 'utterance':
                 break
         send(process.stdin, {'op': 'stop'})
     except PreviewError:
         raise
     except (OSError, ValueError) as error:
-        raise PreviewError('変換ワーカーと通信できませんでした: '+str(error)) from error
+        raise PreviewError(T('変換ワーカーと通信できませんでした: ')+str(error)) from error
     finally:
         try:
             if process.poll() is None:
@@ -168,7 +169,7 @@ def convert(source, model, enhancer='none', denoise=False, experiment='none', ti
                 pass
     result = np.asarray(result, dtype=np.float32)
     if result.size != len(audio):
-        raise PreviewError('変換後の長さが元音声と一致しません（%d → %dサンプル）。'
+        raise PreviewError(T('変換後の長さが元音声と一致しません（%d → %dサンプル）。')
                            % (len(audio), result.size))
     CACHE.mkdir(parents=True, exist_ok=True)
     # Every input that changes the result must reach the key. The enhancer name is in
@@ -199,14 +200,14 @@ def describe(stats):
     guards = stats.get('guards') or {}
     parts = ['RTF %.3f' % float(stats['rtf'])]
     if guards.get('input_silence_seconds') is not None:
-        parts.append('無音 %.1f秒' % float(guards['input_silence_seconds']))
+        parts.append(T('無音 %.1f秒') % float(guards['input_silence_seconds']))
     if guards.get('input_fry') is not None:
         try:
-            parts.append('入力の荒れ %.2f' % float(guards['input_fry']['fry']))
+            parts.append(T('入力の荒れ %.2f') % float(guards['input_fry']['fry']))
         except (TypeError, KeyError, ValueError):
             pass
     if guards.get('enhancer_skipped'):
-        parts.append('復元は省略（%s）' % guards.get('enhancer_skip_reason', '無音'))
+        parts.append(T('復元は省略（%s）') % guards.get('enhancer_skip_reason', T('無音')))
     if stats.get('enhancer') and stats.get('enhancer') != 'none':
         parts.append(stats['enhancer'])
     return ' · '.join(parts)

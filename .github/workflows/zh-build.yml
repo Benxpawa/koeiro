@@ -1,0 +1,102 @@
+name: zh-build
+
+# 汉化版分支的 Windows 打包工作流。上游 release.yml 依赖 P 站式的完整发布链（源码包、
+# AI 包、Linux、BOOTH），汉化分支只需要一个能装、能听到效果的 Windows 安装包，所以这里
+# 单独写一条轻量流水线：冻结 GUI -> Inno Setup 出 setup.exe -> 传 artifact / 传 Release。
+#
+# 触发：推送到 zh-cn 分支，或在 Actions 页面手动运行（可指定版本号与是否发 Release）。
+
+on:
+  push:
+    branches: ["zh-cn"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "版本号（例: v0.13.5-zh）"
+        required: true
+        default: "v0.13.5-zh"
+      publish:
+        description: "同时创建/更新 Release 并上传安装包"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  PYTHONIOENCODING: utf-8
+  TAG: ${{ inputs.tag || 'v0.13.5-zh' }}
+
+jobs:
+  windows-setup:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 汉化版把 APP_VERSION 保持在 0.13.5，标签另加 -zh 后缀，所以跳过 tag 一致性检查。
+      - name: 汉化自检
+        shell: bash
+        run: |
+          python - <<'PY'
+          import io, os, sys
+          sys.path.insert(0, ".")
+          from src.i18n import T, fmt
+          assert T("声") == "声音", T("声")
+          assert fmt("直近VC {0:.1f}秒", 1.25) == "直近VC 1.2秒"
+          os.environ["KOEIRO_UI_LANG"] = "ja"
+          import importlib, src.i18n as m
+          importlib.reload(m)
+          assert m.T("声") == "声"
+          print("i18n ok")
+          PY
+
+      - name: 基础依赖
+        shell: bash
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python.exe -m pip install --quiet --upgrade pip
+          .venv/Scripts/python.exe -m pip install --quiet -r requirements.txt pyinstaller
+
+      # GUI 冻结只需要非音声ゲート的三个模型；缺失时 .spec 会自动跳过，这里仍照上游
+      # 流程尝试拉一次，失败也继续（声音走 AI 包那条路，不依赖它们）。
+      - name: 非音声ゲート模型（可选）
+        shell: bash
+        continue-on-error: true
+        run: python tools/setup_release.py --nonvoice-models
+
+      - name: Inno Setup
+        shell: bash
+        run: |
+          choco install innosetup -y --no-progress
+          python -c "import sys; sys.path.insert(0,'tools'); from build_windows_setup import find_iscc; print('ISCC:', find_iscc())"
+
+      - name: 冻结并打包 setup.exe
+        shell: bash
+        run: |
+          .venv/Scripts/python.exe tools/build_windows_setup.py \
+            --tag "$TAG" --rebuild --allow-dirty \
+            --gui-python .venv/Scripts/python.exe
+
+      - name: 上传 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup-zh
+          path: dist/setup/
+          retention-days: 30
+
+      - name: 发布 Release
+        if: ${{ github.event_name == 'push' || inputs.publish == true }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Koeiro $TAG 简体中文版" \
+              --notes "基于上游 0.13.5 的界面汉化版。安装后如需切换回日文界面，设置环境变量 KOEIRO_UI_LANG=ja。"
+          fi
+          gh release upload "$TAG" dist/setup/* --clobber

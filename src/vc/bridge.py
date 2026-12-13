@@ -1,4 +1,5 @@
 """Callback-safe rings -> AI bridge thread -> isolated inference subprocess."""
+from src.i18n import T
 from dataclasses import asdict
 import logging
 import math
@@ -146,7 +147,7 @@ class AIBridge:
 
     def load(self):
         if self.parameters.model is None:
-            self.status, self.error = 'Error', '声が登録されていません。右の声パネルから声を登録してください。'
+            self.status, self.error = 'Error', T('声が登録されていません。右の声パネルから声を登録してください。')
             self.worker_state = 'Error'
             return
         if not is_meanvc2(self.parameters.model):self.prosody.load()
@@ -403,7 +404,7 @@ class AIBridge:
             overlap=0
         jobs=queue.Queue(maxsize=4)
         self.finish_utterance.clear()
-        self.utterance_stats=dict(state='発話待ち',recording_seconds=0.,queued=0,completed=0,
+        self.utterance_stats=dict(state=T('発話待ち'),recording_seconds=0.,queued=0,completed=0,
                                   rejected=0,rejected_seconds=0.,limit_splits=0,message='',
                                   env_routed_seconds=0.,env_filled_seconds=0.,
                                   env_fill_dropped_seconds=0.,env_error='')
@@ -420,7 +421,7 @@ class AIBridge:
                 if kind=='speech':
                     self.utterance_stats['rejected']+=1
                     self.utterance_stats['rejected_seconds']+=len(audio)/48000
-                    self.utterance_stats['message']='変換待ちが満杯のため、この発話は受け付けられませんでした。'
+                    self.utterance_stats['message']=T('変換待ちが満杯のため、この発話は受け付けられませんでした。')
                 else:
                     self.utterance_stats['env_fill_dropped_seconds']+=len(audio)/48000
             self.utterance_stats['queued']=jobs.qsize()
@@ -541,7 +542,7 @@ class AIBridge:
                             self.output.write(tail)
                             tail = None
                         continue
-                    self.utterance_stats.update(state='発話全体を変換中',queued=jobs.qsize())
+                    self.utterance_stats.update(state=T('発話全体を変換中'),queued=jobs.qsize())
                     # Start the routing mask first so it computes while the
                     # worker converts; join it once the result is back.
                     mask_box=self._start_env_mask(audio)
@@ -573,7 +574,7 @@ class AIBridge:
                     else:
                         emit = result
                     self.stats=header.get('stats',{})
-                    self.utterance_stats['state']='出力待ち'
+                    self.utterance_stats['state']=T('出力待ち')
                     output_deadline=time.monotonic()+90.+len(emit)/48000
                     while not self._stop.is_set() and generation==self.generation and self.active:
                         self.utterance_output_generation=generation
@@ -581,9 +582,9 @@ class AIBridge:
                             self.last_output=time.monotonic()
                             self.utterance_stats['completed']+=1
                             break
-                        if time.monotonic()>output_deadline:raise RuntimeError('発話出力が消費されないため停止しました。')
+                        if time.monotonic()>output_deadline:raise RuntimeError(T('発話出力が消費されないため停止しました。'))
                         self._stop.wait(.01)
-                    self.utterance_stats['state']='発話待ち'
+                    self.utterance_stats['state']=T('発話待ち')
             except Exception as error:
                 if not self._stop.is_set():
                     self.status,self.error='Error',str(error);self.worker_state='Error';self._stop.set()
@@ -601,13 +602,13 @@ class AIBridge:
                         except queue.Empty:break
                     collector_reset()
                     seen_generation=generation;self.ack_generation=generation
-                    self.utterance_stats.update(state='発話待ち',recording_seconds=0.,queued=0)
+                    self.utterance_stats.update(state=T('発話待ち'),recording_seconds=0.,queued=0)
                 if not self.active:
                     self._idle.set();self._stop.wait(.005);continue
                 self._idle.clear();self.worker_state='Running'
                 if seen_overrun!=self.overruns:
                     collector_reset();seen_overrun=self.overruns
-                    self.utterance_stats['message']='入力があふれたため、途中の発話を破棄しました。'
+                    self.utterance_stats['message']=T('入力があふれたため、途中の発話を破棄しました。')
                     self.utterance_stats['rejected']+=1
                 if self.input.read_into(self._chunk):
                     accept(self._chunk,generation)
@@ -710,7 +711,7 @@ class AIBridge:
             return None
         gate = self._ensure_env_gate()
         if gate is None or not gate.available:
-            self._env_error(gate.error if gate else 'モデルが見つかりません')
+            self._env_error(gate.error if gate else T('モデルが見つかりません'))
             return None
         box = {}
 
@@ -774,7 +775,7 @@ class AIBridge:
                 log.warning('environment passthrough gap fill failed: %s', error)
                 self._env_error(str(error) or type(error).__name__)
         else:
-            self._env_error(gate.error if gate is not None else 'モデルが見つかりません')
+            self._env_error(gate.error if gate is not None else T('モデルが見つかりません'))
         if emit is None or not len(emit):
             self.utterance_stats['env_fill_dropped_seconds'] += len(audio) / 48000
             return
@@ -798,7 +799,7 @@ class AIBridge:
         Original on every route, and the sentence route deliberately keeps silence.
         """
         if fallback_is_silent(self.parameters):
-            return 'Fallback: 無音（発話ルートは生声を流さない）'
+            return T('Fallback: 無音（発話ルートは生声を流さない）')
         return 'Fallback: Original'
 
     def snapshot(self):

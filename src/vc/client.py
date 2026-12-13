@@ -1,4 +1,5 @@
 """Worker-only subprocess ownership. Binary pipes never touch audio/GUI callbacks."""
+from src.i18n import T
 from .models import default_voice_id, is_meanvc2
 from pathlib import Path
 import os
@@ -18,8 +19,8 @@ def _interpreter(environment_root):
     """
     launcher = environment_root / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
     if not launcher.is_file():
-        raise RuntimeError('AI環境がありません。tools/setup_release.py を実行するか、'
-                           'READMEのAIセットアップに従ってください。')
+        raise RuntimeError(T('AI環境がありません。tools/setup_release.py を実行するか、'
+                           'READMEのAIセットアップに従ってください。'))
     environment = os.environ.copy()
     for key in ('PYTHONHOME', 'PYTHONPATH', '__PYVENV_LAUNCHER__'):
         environment.pop(key, None)
@@ -30,10 +31,10 @@ def _interpreter(environment_root):
                   (line.split('=', 1) for line in config.splitlines() if '=' in line)}
         home = values.get('home', '').strip()
         if not home:
-            raise RuntimeError('AI Pythonのhome設定がありません。AI環境を作り直してください。')
+            raise RuntimeError(T('AI Pythonのhome設定がありません。AI環境を作り直してください。'))
         executable = Path(home) / 'python.exe'
         if not executable.is_file():
-            raise RuntimeError('AI Python本体がありません。AI環境を作り直してください。')
+            raise RuntimeError(T('AI Python本体がありません。AI環境を作り直してください。'))
         environment['__PYVENV_LAUNCHER__'] = str(launcher)
     return executable, environment
 
@@ -62,7 +63,7 @@ def worker_python(root, model=None):
             return bundle, environment
         environment_root = worker_environment()
         if environment_root is None:
-            raise RuntimeError('AI環境が見つかりません。tools/setup_release.py を実行してください。')
+            raise RuntimeError(T('AI環境が見つかりません。tools/setup_release.py を実行してください。'))
         return _interpreter(environment_root)
     environment_root = (root / 'vc_models/meanvc2/.venv'
                         if (model is None or is_meanvc2(model)) else root / '.venv-ai')

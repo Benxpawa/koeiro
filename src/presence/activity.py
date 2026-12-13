@@ -17,6 +17,7 @@ one without the other leaves a "?" in the other slot.
 Keeping the activity a pure function of a small frozen snapshot means what Discord
 would show can be tested without Discord, and the GUI thread never builds payloads.
 """
+from src.i18n import T
 import os
 from dataclasses import dataclass
 
@@ -41,7 +42,7 @@ ICON_IMAGE = 'https://raw.githubusercontent.com/heynegix/koeiro/refs/heads/main/
 
 # Hover text, and the one place a deployed build can be pointed somewhere else
 # without editing code (a portal key, or an icon hosted elsewhere).
-ICON_TEXT = 'Koeiro（声彩）'
+ICON_TEXT = T('Koeiro（声彩）')
 ICON_ENV = 'KOEIRO_ICON'
 
 # Discord caps details/state at 128 characters. Measured in UTF-8 bytes so a
@@ -54,8 +55,8 @@ VOICE_STANDARD = 'standard'
 VOICE_USER = 'user'
 
 MODE_LABELS = {
-    'original': 'Original（無変換）',
-    'female_dsp': 'Female DSP（軽い加工）',
+    'original': T('Original（無変換）'),
+    'female_dsp': T('Female DSP（軽い加工）'),
     'ai_voice': 'AI Voice',
 }
 
@@ -86,9 +87,9 @@ def describe_voice(name, kind):
     """Name the voice, saying whether the app ships it or the user added it."""
     name = (name or '').strip()
     if kind == VOICE_STANDARD:
-        return name or '標準ボイス'
+        return name or T('標準ボイス')
     if kind == VOICE_USER:
-        return f'{name}（追加した声）' if name else '追加した声'
+        return T("{0}（追加した声）").format(name) if name else T('追加した声')
     return name
 
 
@@ -110,18 +111,18 @@ def icon_assets():
 
 def details_line(state: PresenceState):
     if state.running:
-        return 'ボイス変換中'
+        return T('ボイス変換中')
     if state.failed:
-        return 'エラー（変換停止中）'
-    return '待機中（変換していません）'
+        return T('エラー（変換停止中）')
+    return T('待機中（変換していません）')
 
 
 def state_line(state: PresenceState):
     """The selected route and voice, whether or not conversion is running."""
     if state.mode == 'ai_voice':
         voice = describe_voice(state.voice, state.voice_kind)
-        return f'声: {voice} · AI Voice' if voice else '声が未選択 · AI Voice'
-    return MODE_LABELS.get(state.mode, str(state.mode or '停止中'))
+        return T("声: {0} · AI Voice").format(voice) if voice else T('声が未選択 · AI Voice')
+    return MODE_LABELS.get(state.mode, str(state.mode or T('停止中')))
 
 
 def build_activity(state: PresenceState):

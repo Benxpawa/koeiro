@@ -13,6 +13,7 @@ installed (otherwise the input is read as-is), and the TTS subprocess takes
 seconds per sentence on a weak CPU -- talk in sentences, then pause. Nothing
 here trains, and nothing touches the conversion route.
 """
+from src.i18n import T
 import logging
 import threading
 import time
@@ -67,7 +68,7 @@ class TranslationDriver:
             return
         if self.playback is None:
             self._status.update(running=False, asr="stopped",
-                                error="この構成では同時通訳ルートを使えません（外部チェーン）。")
+                                error=T("この構成では同時通訳ルートを使えません（外部チェーン）。"))
             return
         from src.asr.bridge import ASRBridge
         self._build_pipeline = build_pipeline
@@ -209,10 +210,10 @@ class TranslationDriver:
             self._report(error=str(error))
             return
         if np.asarray(audio, dtype=np.float32).size == 0:
-            self._report(said=translated or "", error="音声が生成されませんでした")
+            self._report(said=translated or "", error=T("音声が生成されませんでした"))
             return
         if self.playback.offer(audio):
             self._last_spoken = text
             self._report(said=translated or "", spoken=self._status.get("spoken", 0) + 1)
         else:
-            self._report(said=translated or "", error="音声が生成されませんでした")
+            self._report(said=translated or "", error=T("音声が生成されませんでした"))

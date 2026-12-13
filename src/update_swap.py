@@ -9,6 +9,7 @@ its DLLs, so that one updates through its setup program instead
 (``src/app_update.py: run_installer_and_restart``). Every function here is
 unit-tested against temporary directories.
 """
+from src.i18n import T
 import json
 import logging
 import os
@@ -48,7 +49,7 @@ def wait_for_exit(pid, timeout=60):
         except OSError:
             return
         time.sleep(0.2)
-    raise SwapError("アプリの終了を待機できませんでした")
+    raise SwapError(T("アプリの終了を待機できませんでした"))
 
 
 def _copy_tree(source, destination):
@@ -79,16 +80,16 @@ def swap_install(staging, install, preserve_dirs=None):
     staging, install = Path(staging), Path(install)
     preserved = tuple(preserve_dirs) if preserve_dirs else PRESERVE_DIRS
     if not staging.is_dir() or staging == install:
-        raise SwapError("更新パッケージが壊れています")
+        raise SwapError(T("更新パッケージが壊れています"))
     if not install.is_dir():
-        raise SwapError("インストール先が見つかりません")
+        raise SwapError(T("インストール先が見つかりません"))
     backup = install.parent / (install.name + ".bak")
     if backup.exists():
         shutil.rmtree(backup, ignore_errors=True)
     try:
         os.rename(install, backup)
     except OSError as error:
-        raise SwapError(f"バックアップに失敗しました: {error}") from error
+        raise SwapError(T("バックアップに失敗しました: {0}").format(error)) from error
     moved = []
     try:
         shutil.move(str(staging), str(install))
@@ -130,7 +131,7 @@ def swap_install(staging, install, preserve_dirs=None):
                 os.rename(backup, install)
         except OSError:
             pass
-        raise SwapError(f"更新の適用に失敗しました: {error}") from error
+        raise SwapError(T("更新の適用に失敗しました: {0}").format(error)) from error
     return {"install": str(install), "backup": str(backup)}
 
 
@@ -145,7 +146,7 @@ def launch_new(argv):
             subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              stdin=subprocess.DEVNULL, start_new_session=True, close_fds=True)
     except Exception as error:
-        raise SwapError(f"再起動に失敗しました: {error}") from error
+        raise SwapError(T("再起動に失敗しました: {0}").format(error)) from error
 
 
 def main(plan_path):

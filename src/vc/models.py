@@ -13,6 +13,7 @@ experimental naturalness candidates and the Beatrice/UTAU character voices) are
 deliberately absent. Their model files may still be on disk; this module is what
 decides what the app offers.
 """
+from src.i18n import T
 from .voice_library import DEFAULT_VOICE_ID, DEFAULT_VOICE_NAME, discover as discover_user_voices
 
 # Fallback if the default registration is missing, so the app still starts.
@@ -39,17 +40,17 @@ VOICE_PROFILES = {
 # ('all', 'lowdelay') still run in the worker when requested, but the app no longer
 # offers them.
 DELIVERY_MODES = {
-    'streaming': dict(label='逐次変換',
-                      detail='話しながら順に処理します',
+    'streaming': dict(label=T('逐次変換'),
+                      detail=T('話しながら順に処理します'),
                       delivery='streaming', enhancer='none', experiment='none'),
-    'utterance_lavasr': dict(label='一括変換',
-                             detail='話が終わってから変換し、自然寄せ＋LavaSRで仕上げます',
+    'utterance_lavasr': dict(label=T('一括変換'),
+                             detail=T('話が終わってから変換し、自然寄せ＋LavaSRで仕上げます'),
                              delivery='utterance', enhancer='lavasr', experiment='natural'),
-    'utterance_quality': dict(label='一括変換-高品質',
-                              detail='ソルバのステップ数を増やし、条件付けを公式推論と同じ全体補間で行います（変換は遅くなります）',
+    'utterance_quality': dict(label=T('一括変換-高品質'),
+                              detail=T('ソルバのステップ数を増やし、条件付けを公式推論と同じ全体補間で行います（変換は遅くなります）'),
                               delivery='utterance', enhancer='lavasr', experiment='quality'),
-    'utterance_fastest': dict(label='一括変換-最速',
-                              detail='まとめ推論＋ソルバ1ステップで待ち時間を減らします（声色の精度は落ちます）',
+    'utterance_fastest': dict(label=T('一括変換-最速'),
+                              detail=T('まとめ推論＋ソルバ1ステップで待ち時間を減らします（声色の精度は落ちます）'),
                               delivery='utterance', enhancer='lavasr', experiment='fastest'),
 }
 DEFAULT_DELIVERY = 'utterance_lavasr'

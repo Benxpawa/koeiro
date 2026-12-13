@@ -18,6 +18,7 @@ Two rules keep it from flapping:
 * a heavier profile requires several consecutive clean windows, while dropping back is
   immediate -- an overrun is evidence, silence is not.
 """
+from src.i18n import T
 from dataclasses import dataclass
 import logging
 
@@ -45,7 +46,7 @@ class GovernorDecision:
 
     @property
     def label(self):
-        return '低遅延' if self.profile == 'low_latency' else '高品質'
+        return T('低遅延') if self.profile == 'low_latency' else T('高品質')
 
 
 class LatencyGovernor:
@@ -88,8 +89,8 @@ class LatencyGovernor:
         headroom = self.target_ms - p99
         changed = False
         if delta_count and (ratio > self.miss_ratio or p99 > self.target_ms):
-            reason = (f'締切超過 {ratio*100:.1f}% / p99 {p99:.1f}ms' if ratio > self.miss_ratio
-                      else f'p99 {p99:.1f}ms が予算 {self.target_ms:.0f}ms を超過')
+            reason = (T("締切超過 {0:.1f}% / p99 {1:.1f}ms").format(ratio*100, p99) if ratio > self.miss_ratio
+                      else T("p99 {0:.1f}ms が予算 {1:.0f}ms を超過").format(p99, self.target_ms))
             self._clean_runs = 0
             if self.profile != 'low_latency':
                 changed = True
@@ -99,14 +100,14 @@ class LatencyGovernor:
             self._clean_runs += 1
             if self._clean_runs >= self.streak and self.profile != 'balanced':
                 changed = True
-                reason = f'{self._clean_runs}回連続で余裕 {headroom:.1f}ms'
+                reason = T("{0}回連続で余裕 {1:.1f}ms").format(self._clean_runs, headroom)
                 log.info('Governor: raising to balanced (%s)', reason)
                 self.profile = 'balanced'
             else:
-                reason = f'余裕あり {self._clean_runs}/{self.streak}'
+                reason = T("余裕あり {0}/{1}").format(self._clean_runs, self.streak)
         else:
             self._clean_runs = 0
-            reason = f'様子見 (p99 {p99:.1f}ms)'
+            reason = T("様子見 (p99 {0:.1f}ms)").format(p99)
         self._last = GovernorDecision(self.profile, changed, reason, ratio, p99, headroom)
         return self._last
 

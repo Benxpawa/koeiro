@@ -1,4 +1,5 @@
 """Publish only completed experimental reference packages; no callback file reads."""
+from src.i18n import T
 import json
 from pathlib import Path
 import re
@@ -24,9 +25,9 @@ def discover(root=ROOT):
                 continue
             for mode in ('none', 'energy', 'combined'):
                 key = path.parent.name+'_'+mode
-                label = {'none':'補完なし', 'energy':'強弱のみ', 'combined':'強弱＋微小ピッチ'}[mode]
+                label = {'none':T('補完なし'), 'energy':T('強弱のみ'), 'combined':T('強弱＋微小ピッチ')}[mode]
                 result[key] = dict(folder='naturalness_candidates/'+path.parent.name,
-                    name='比較用 · '+info['name']+' · '+label, backend='meanvc2',
+                    name=T('比較用 · ')+info['name']+' · '+label, backend='meanvc2',
                     naturalness_candidate=True, phrase_repair=mode != 'none', repair_mode=mode,
                     model_buffer_ms=1600, grid_delay_ms=40, extra_delay_ms=1600 if mode != 'none' else 0,
                     startup_chunks=4, queue_chunks=10, mute_during_startup=True,

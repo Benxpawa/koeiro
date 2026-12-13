@@ -8,6 +8,7 @@ here so registration inherits them instead of fixed-length windows.
 Everything here is offline and numpy-only: no audio device, no training, no
 network. Quality numbers are measurements, not judgments about the person.
 """
+from src.i18n import T
 import math
 import shutil
 import subprocess
@@ -48,7 +49,7 @@ HAS_PAUSE_DB = 4.0
 def ffmpeg_executable():
     ffmpeg = shutil.which('ffmpeg')
     if not ffmpeg:
-        raise RuntimeError('FFmpegが見つかりません。音声ファイル変換用のFFmpegを導入してください。')
+        raise RuntimeError(T('FFmpegが見つかりません。音声ファイル変換用のFFmpegを導入してください。'))
     return ffmpeg
 
 
@@ -61,7 +62,7 @@ def decode_audio(source, sample_rate=16000, max_seconds=MAX_DECODE_SECONDS):
     """
     source = Path(source)
     if not source.is_file():
-        raise ValueError('音声ファイルが見つかりません。')
+        raise ValueError(T('音声ファイルが見つかりません。'))
     command = [ffmpeg_executable(), '-nostdin', '-v', 'error', '-i', str(source),
                '-vn', '-ac', '1', '-ar', str(sample_rate), '-f', 'f32le', 'pipe:1']
     try:
@@ -69,19 +70,19 @@ def decode_audio(source, sample_rate=16000, max_seconds=MAX_DECODE_SECONDS):
                                 timeout=DECODE_TIMEOUT_SECONDS, check=False,
                                 creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError('音声の読み込みが時間内に終わりませんでした。') from error
+        raise RuntimeError(T('音声の読み込みが時間内に終わりませんでした。')) from error
     if result.returncode != 0 or not result.stdout:
         detail = result.stderr.decode('utf-8', 'replace').strip().splitlines()
-        raise ValueError('音声ファイルを読み込めませんでした。WAV/MP3/M4A/FLAC/OGG/AAC/WMA/Opus等の対応形式を選んでください。'
+        raise ValueError(T('音声ファイルを読み込めませんでした。WAV/MP3/M4A/FLAC/OGG/AAC/WMA/Opus等の対応形式を選んでください。')
                          + ('（' + detail[-1][:120] + '）' if detail else ''))
     audio = np.frombuffer(result.stdout, dtype=np.float32).copy()
     if audio.size == 0:
-        raise ValueError('音声ファイルが空です。')
+        raise ValueError(T('音声ファイルが空です。'))
     audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
     peak = float(np.max(np.abs(audio))) if audio.size else 0.0
     scale = min(1.0, SAFE_PEAK / peak) if peak > SAFE_PEAK else 1.0
     if max_seconds is not None and len(audio) > max_seconds * sample_rate:
-        raise ValueError('音声が長すぎます。%d分以内に切り出してから登録してください。'
+        raise ValueError(T('音声が長すぎます。%d分以内に切り出してから登録してください。')
                          % int(max_seconds // 60))
     if scale != 1.0:
         audio = audio * scale
@@ -503,7 +504,7 @@ def analyse(audio, rate, threshold_db=None):
     """
     audio = np.asarray(audio, dtype=np.float64)
     if audio.ndim != 1 or not np.isfinite(audio).all():
-        raise ValueError('音声データは有限値の一チャンネル信号である必要があります。')
+        raise ValueError(T('音声データは有限値の一チャンネル信号である必要があります。'))
     frame = max(1, int(rate * FRAME_MS / 1000))
     hop = max(1, int(rate * HOP_MS / 1000))
     levels = dbfs(frame_rms(audio, frame, hop))
@@ -580,25 +581,25 @@ MIN_REFERENCE_SECONDS = 3.0
 
 # Plain-language causes, keyed by the gate that rejected the material.
 REJECT_ADVICE = {
-    'clipped': '音割れの区間が多く使えません。入力ゲインを下げて録音し直してください。',
-    'too_much_silence': '無音や間が多い区間が選ばれませんでした。発話を詰めて録音してください。',
-    'near_silent': '声の大半が非常に小さい音量です。マイクとの距離やゲインを見直してください。',
-    'too_quiet': 'SNR（信号対雑音比）が低く、ノイズに埋もれた区間が多く選ばれませんでした。',
-    'insufficient_voiced_f0': '声の高さを検出できない区間が多く選ばれませんでした。',
-    'hiss_or_noise': '環境音やノイズが多い区間が多く選ばれませんでした。',
-    'too_short': '発話区間が短すぎます。5秒以上、話してください。',
+    'clipped': T('音割れの区間が多く使えません。入力ゲインを下げて録音し直してください。'),
+    'too_much_silence': T('無音や間が多い区間が選ばれませんでした。発話を詰めて録音してください。'),
+    'near_silent': T('声の大半が非常に小さい音量です。マイクとの距離やゲインを見直してください。'),
+    'too_quiet': T('SNR（信号対雑音比）が低く、ノイズに埋もれた区間が多く選ばれませんでした。'),
+    'insufficient_voiced_f0': T('声の高さを検出できない区間が多く選ばれませんでした。'),
+    'hiss_or_noise': T('環境音やノイズが多い区間が多く選ばれませんでした。'),
+    'too_short': T('発話区間が短すぎます。5秒以上、話してください。'),
 }
 
 # Contamination flags are reported, never used to reject. Each is a proxy with a known
 # blind spot, stated here so the wording does not promise more than the measurement.
 CONTAMINATION_ADVICE = {
     'background_music_suspected':
-        '発話していない間にも音が続くため、BGMや環境音が含まれる可能性があります。',
+        T('発話していない間にも音が続くため、BGMや環境音が含まれる可能性があります。'),
     'little_silence':
-        '無音がほとんどありません。発話と間を分けた録音にすると、'
-        '登録が安定しやすくなります。',
+        T('無音がほとんどありません。発話と間を分けた録音にすると、'
+        '登録が安定しやすくなります。'),
     'multiple_speakers_possible':
-        '声の高さが2つの集団に分かれています。複数の話者が録られている可能性があります。',
+        T('声の高さが2つの集団に分かれています。複数の話者が録られている可能性があります。'),
 }
 
 
@@ -606,7 +607,7 @@ class NoUsableAudio(ValueError):
     """No clip passed the gates. Carries the report so the GUI can explain why."""
 
     def __init__(self, report):
-        advice = report.get('advice') or ['品質基準を満たす発話区間が見つかりませんでした。']
+        advice = report.get('advice') or [T('品質基準を満たす発話区間が見つかりませんでした。')]
         super().__init__(advice[0])
         self.report = report
 
@@ -616,11 +617,11 @@ def _acceptance_advice(rejected, accepted_count, source_seconds, speech_seconds)
     advice = []
     if not accepted_count and rejected:
         worst = max(rejected.items(), key=lambda item: item[1])[0]
-        advice.append(REJECT_ADVICE.get(worst, '品質基準を満たす発話区間が見つかりませんでした。'))
+        advice.append(REJECT_ADVICE.get(worst, T('品質基準を満たす発話区間が見つかりませんでした。')))
     if source_seconds and speech_seconds / max(source_seconds, 1e-9) < 0.20:
-        advice.append('録音に占める発話の割合が少なめです。発話時間を長くすると登録が安定します。')
+        advice.append(T('録音に占める発話の割合が少なめです。発話時間を長くすると登録が安定します。'))
     if accepted_count and len(rejected) == 0:
-        advice.append('すべての発話区間が品質基準を満たしていました。')
+        advice.append(T('すべての発話区間が品質基準を満たしていました。'))
     return advice
 
 
@@ -647,20 +648,20 @@ def select_reference(audio, rate, budget_seconds=DEFAULT_BUDGET_SECONDS,
 
     audio = np.asarray(audio, dtype=np.float64)
     if audio.ndim != 1 or not np.isfinite(audio).all():
-        raise ValueError('音声データを解析できませんでした。')
+        raise ValueError(T('音声データを解析できませんでした。'))
     if len(audio) < MIN_REFERENCE_SECONDS * rate:
-        raise ValueError('音声が短すぎます。最低%d秒は必要です。' % int(MIN_REFERENCE_SECONDS))
+        raise ValueError(T('音声が短すぎます。最低%d秒は必要です。') % int(MIN_REFERENCE_SECONDS))
 
-    notify('発話区間を検出しています', 0, 1)
+    notify(T('発話区間を検出しています'), 0, 1)
     regions = detect_speech(audio, rate)
     speech_seconds = sum(end - start for start, end in regions) / rate
-    notify('発話区間を検出しています', 1, 1)
+    notify(T('発話区間を検出しています'), 1, 1)
     candidates = candidate_regions(audio, rate, min_seconds, max_seconds, target_seconds)
 
     rejected = {}
     accepted = []
     for index, (start, end) in enumerate(candidates):
-        notify('品質を判定しています', index, len(candidates))
+        notify(T('品質を判定しています'), index, len(candidates))
         stats = analyse(audio[start:end], rate)
         reason = rejection_reason(stats)
         if reason is not None:
@@ -682,7 +683,7 @@ def select_reference(audio, rate, budget_seconds=DEFAULT_BUDGET_SECONDS,
             'advice': _acceptance_advice(rejected, 0, source_seconds, speech_seconds),
         })
 
-    notify('多样化を計算しています', 0, 1)
+    notify(T('多样化を計算しています'), 0, 1)
     for row in accepted:
         row['profile'] = acoustic_profile(audio[row['start']:row['end']], rate,
                                           np.asarray(row['f0_values_hz'], dtype=np.float64))
@@ -711,7 +712,7 @@ def select_reference(audio, rate, budget_seconds=DEFAULT_BUDGET_SECONDS,
         profiles.append(best['profile'])
         remaining.remove(best)
         retained += best['duration_sec']
-    notify('多样化を計算しています', 1, 1)
+    notify(T('多样化を計算しています'), 1, 1)
 
     if not chosen or retained < MIN_REFERENCE_SECONDS:
         raise NoUsableAudio({
@@ -722,8 +723,8 @@ def select_reference(audio, rate, budget_seconds=DEFAULT_BUDGET_SECONDS,
             'budget_seconds': budget_seconds, 'selections': [],
             # Distinct from the source-length case: the file was long enough, it simply
             # did not contain enough usable speech to publish a reference from.
-            'advice': ['%s秒より短い有効な発話しか取り出せませんでした。'
-                       '発話を追加して、もう少し長く録音してください。' % int(MIN_REFERENCE_SECONDS)],
+            'advice': [T('%s秒より短い有効な発話しか取り出せませんでした。'
+                       '発話を追加して、もう少し長く録音してください。') % int(MIN_REFERENCE_SECONDS)],
         })
 
     # Chronological order, so the retained reference still sounds like one recording.

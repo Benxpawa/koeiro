@@ -15,6 +15,7 @@ Decision for a content span (mirrors the offline probe, seed 11):
 Unwritten speech frames count as speech and unwritten event windows as no
 event, so the gate fails closed while it is loading and after a restart.
 """
+from src.i18n import T
 import logging
 import threading
 
@@ -246,7 +247,7 @@ class NonVoiceBridge:
         directory = directory or model_files.models_dir()
         if directory is None:
             self._unavailable = True
-            self._error = 'モデルが見つかりません'
+            self._error = T('モデルが見つかりません')
             log.info('environment passthrough disabled: nonvoice models are not installed')
             return False
         self._unavailable = False
@@ -299,7 +300,7 @@ class NonVoiceBridge:
                 model_files.load_sessions(directory)
         except Exception:
             log.exception('nonvoice models failed to load')
-            self._fail('モデルの読み込みに失敗')
+            self._fail(T('モデルの読み込みに失敗'))
             return
         self._wakeup.open()
         self._ready = True
@@ -312,7 +313,7 @@ class NonVoiceBridge:
                 self._wakeup.wait(self._stop)
         except Exception:
             log.exception('nonvoice analysis thread failed')
-            self._fail('解析スレッドが異常終了')
+            self._fail(T('解析スレッドが異常終了'))
         finally:
             self._ready = False
             self._wakeup.close()

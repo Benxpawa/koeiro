@@ -15,6 +15,7 @@
 
 Everything here runs off the audio callback, on the utterance side.
 """
+from src.i18n import T
 from dataclasses import dataclass
 import logging
 import math
@@ -199,14 +200,14 @@ def build_pipeline(root, provider='off', voice='', reference=None, sample_rate=4
     if provider == 'kokoro':
         built = tts.build_provider(root)
         if built is None:
-            status = 'Kokoro未導入のため、無音TTSで動作します（tools/install_tts.py）'
+            status = T('Kokoro未導入のため、無音TTSで動作します（tools/install_tts.py）')
         else:
             synthesizer = PreservingSynth(built, reference, sample_rate) if reference is not None \
                 else built
-            status = ('声色を寄せたKokoro音声' if reference is not None else 'Kokoro音声') \
+            status = (T('声色を寄せたKokoro音声') if reference is not None else T('Kokoro音声')) \
                 + f'（{voice or tts.DEFAULT_VOICE}）'
     else:
-        status = '翻訳なし（素通し・無音）'
+        status = T('翻訳なし（素通し・無音）')
     resolved = translator
     translator_note = ''
     if resolved is None and provider != 'off':
@@ -214,9 +215,9 @@ def build_pipeline(root, provider='off', voice='', reference=None, sample_rate=4
         # the base pass-through. Never raises; absence is reported in status.
         resolved = translator_for('argos', source, target)
         if resolved is None:
-            translator_note = '・翻訳器は未導入で、入力文をそのまま読み上げます'
+            translator_note = T('・翻訳器は未導入で、入力文をそのまま読み上げます')
         else:
-            translator_note = f'・翻訳 {source}->{target}で翻訳します'
+            translator_note = T("・翻訳 {0}->{1}で翻訳します").format(source, target)
     pipeline = TranslationPipeline(translator=resolved or None, synthesizer=synthesizer,
                                    sample_rate=sample_rate, provider=provider)
     status += translator_note

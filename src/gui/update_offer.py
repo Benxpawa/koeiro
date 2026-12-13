@@ -10,6 +10,7 @@ The note arrives as GitHub release markdown. It is rendered as plain text on pur
 the markers that survive (``#``, ``**``, ``[label](url)``) are the ugly parts, and a
 rich-text renderer would fetch remote images the body can reference.
 """
+from src.i18n import T
 import re
 
 from PySide6.QtCore import Qt
@@ -43,7 +44,7 @@ def plain_notes(text, limit=NOTES_LIMIT):
     body = _TAG.sub('', body)
     body = _RULE.sub('', body)
     body = _HEADING.sub('', body)
-    body = _BULLET.sub(lambda match: f'{match.group(1)}・ ', body)
+    body = _BULLET.sub(lambda match: T("{0}・ ").format(match.group(1)), body)
     body = _EMPHASIS.sub('', body)
     body = _BLANK.sub('\n\n', body).strip()
     if len(body) > limit:
@@ -68,13 +69,13 @@ class UpdateOfferDialog(QDialog):
 
     def __init__(self, parent=None, tag='', notes='', url=''):
         super().__init__(parent)
-        self.setWindowTitle('アプリの更新')
+        self.setWindowTitle(T('アプリの更新'))
         self.setModal(True)
         self.setSizeGripEnabled(True)
         self.setMinimumWidth(520)
         self.action = 'later'
         layout = QVBoxLayout(self)
-        heading = QLabel(f'新しいバージョンがあります：{tag}' if tag else '新しいバージョンがあります')
+        heading = QLabel(T("新しいバージョンがあります：{0}").format(tag) if tag else T('新しいバージョンがあります'))
         heading.setObjectName('sectionTitle')
         layout.addWidget(heading)
         scroll = QScrollArea(self)
@@ -84,12 +85,12 @@ class UpdateOfferDialog(QDialog):
         body = QWidget()
         body_layout = QVBoxLayout(body)
         body_layout.setContentsMargins(0, 0, 0, 0)
-        note = QLabel(plain_notes(notes) or '（リリースノートなし）')
+        note = QLabel(plain_notes(notes) or T('（リリースノートなし）'))
         note.setWordWrap(True)
         note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         body_layout.addWidget(note)
         if url:
-            link = QLabel(f'全文: {url}')
+            link = QLabel(T("全文: {0}").format(url))
             link.setObjectName('muted')
             link.setWordWrap(True)
             link.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -99,13 +100,13 @@ class UpdateOfferDialog(QDialog):
         layout.addWidget(scroll, 1)
         # Outside the scroll area: whatever the note says, this row is where it always is.
         row = QHBoxLayout()
-        self.update_button = QPushButton('更新して再起動')
-        self.update_button.setToolTip('配布ファイルをダウンロードして、更新を適用し再起動します。')
+        self.update_button = QPushButton(T('更新して再起動'))
+        self.update_button.setToolTip(T('配布ファイルをダウンロードして、更新を適用し再起動します。'))
         self.update_button.clicked.connect(lambda: self._choose('update', self.update_button))
-        self.ignore_button = QPushButton('このバージョンは無視')
-        self.ignore_button.setToolTip('次回以降この版を通知しません。設定に保存されます。')
+        self.ignore_button = QPushButton(T('このバージョンは無視'))
+        self.ignore_button.setToolTip(T('次回以降この版を通知しません。設定に保存されます。'))
         self.ignore_button.clicked.connect(lambda: self._choose('ignore', self.ignore_button))
-        self.later_button = QPushButton('後で')
+        self.later_button = QPushButton(T('後で'))
         self.later_button.clicked.connect(lambda: self._choose('later', self.later_button))
         row.addWidget(self.update_button)
         row.addWidget(self.ignore_button)

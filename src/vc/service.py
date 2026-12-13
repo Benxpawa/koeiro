@@ -1,4 +1,5 @@
 """AI subprocess: model/resampling/FX/IPC; PortAudio is never imported here."""
+from src.i18n import T
 import argparse
 import json
 from dataclasses import asdict
@@ -129,10 +130,7 @@ def worker_error_text(error):
         # "自動" is not offered as the fix: it re-selects the measured CUDA
         # route for MeanVC2, so only an explicit CPU choice recovers from a
         # GPU that cannot run the model.
-        return ('AIモデルを実行デバイス上で動かせませんでした。実行デバイスを「CPU」に'
-                '変えて、もう一度開始してください。GPU（CUDA）経路は Kaggle の Tesla T4'
-                'で CPU と -76 dB まで一致することを実測しましたが、この環境の GPU では動かせま'
-                f'せんでした。\n{type(error).__name__}: {text}')
+        return (T("AIモデルを実行デバイス上で動かせませんでした。実行デバイスを「CPU」に変えて、もう一度開始してください。GPU（CUDA）経路は Kaggle の Tesla T4で CPU と -76 dB まで一致することを実測しましたが、この環境の GPU では動かせませんでした。\n{0}: {1}").format(type(error).__name__, text))
     return text
 
 

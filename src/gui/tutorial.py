@@ -11,6 +11,7 @@ any time. The guide is a child of the window, so the splash owns the startup mom
 hands over to it when the window is actually visible (see MainWindow.
 _schedule_first_run_tutorial).
 """
+from src.i18n import T
 from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton,
@@ -24,30 +25,30 @@ from .shell import GUIDE_DIM, LIVE
 # Each body stays inside three short lines: the ring says where to look, the text only
 # says what to do there.
 PAGES = (
-    dict(title="Koeiro へようこそ",
+    dict(title=T("Koeiro へようこそ"),
          drawer=None, target="start_button",
-         body="マイクの声を、選んだ声に変えて出力します。相手に届くのは変換後の声だけです。\n"
-              "設定は右上の「調整」にまとまっています。この案内では順に確かめます。"),
-    dict(title="① マイクを選ぶ",
+         body=T("マイクの声を、選んだ声に変えて出力します。相手に届くのは変換後の声だけです。\n"
+              "設定は右上の「調整」にまとまっています。この案内では順に確かめます。")),
+    dict(title=T("① マイクを選ぶ"),
          drawer="tune", target="input_device",
-         body="ふだん使っているマイクを選びます。足したときは「デバイス一覧を更新」を押します。\n"
-              "入力レベルが -20dB 前後で揺れていれば準備完了です。"),
-    dict(title="② 声を選ぶ",
+         body=T("ふだん使っているマイクを選びます。足したときは「デバイス一覧を更新」を押します。\n"
+              "入力レベルが -20dB 前後で揺れていれば準備完了です。")),
+    dict(title=T("② 声を選ぶ"),
          drawer=None, voice=True, target="voice_panel",
-         body="右のリストから、なりたい声を選びます。名前が分かるときは検索欄へ。\n"
-              "自分の声を使うときは「＋ 声を追加」から登録します。"),
-    dict(title="② 待つか、待たないか",
+         body=T("右のリストから、なりたい声を選びます。名前が分かるときは検索欄へ。\n"
+              "自分の声を使うときは「＋ 声を追加」から登録します。")),
+    dict(title=T("② 待つか、待たないか"),
          drawer="tune", target="route_box",
-         body="逐次は話しながら変換します（帯域復元なし）。一括は話し終えてから変換します。\n"
-              "迷ったら一括のままで大丈夫です。あとから変えられます。"),
-    dict(title="③ Start して話す",
+         body=T("逐次は話しながら変換します（帯域復元なし）。一括は話し終えてから変換します。\n"
+              "迷ったら一括のままで大丈夫です。あとから変えられます。")),
+    dict(title=T("③ Start して話す"),
          drawer=None, target="start_button",
-         body="Start で変換を始め、Stop で止めます。3点リレーを押しても同じです。\n"
-              "変換中は「変換」の点だけがシアンになります。"),
-    dict(title="困ったときは",
+         body=T("Start で変換を始め、Stop で止めます。3点リレーを押しても同じです。\n"
+              "変換中は「変換」の点だけがシアンになります。")),
+    dict(title=T("困ったときは"),
          drawer="tune", target="monitor_toggle",
-         body="音が出ないときは Monitor でヘッドホンを選び、テスト音を鳴らします。\n"
-              "音が切れるときは Buffer を大きく。分からないときは「推奨設定を適用」へ。"),
+         body=T("音が出ないときは Monitor でヘッドホンを選び、テスト音を鳴らします。\n"
+              "音が切れるときは Buffer を大きく。分からないときは「推奨設定を適用」へ。")),
 )
 
 
@@ -97,21 +98,21 @@ class TutorialOverlay(QWidget):
         self.position.setObjectName('muted')
         foot.addWidget(self.position)
         foot.addStretch(1)
-        self.back_button = QPushButton('戻る')
+        self.back_button = QPushButton(T('戻る'))
         self.back_button.setObjectName('guideBack')
-        self.next_button = QPushButton('次へ')
+        self.next_button = QPushButton(T('次へ'))
         self.next_button.setObjectName('guideNext')
         foot.addWidget(self.back_button)
         foot.addWidget(self.next_button)
         column.addLayout(foot)
         tail = QHBoxLayout()
         tail.setSpacing(8)
-        self.hide_box = QCheckBox('次回から表示しない')
+        self.hide_box = QCheckBox(T('次回から表示しない'))
         tail.addWidget(self.hide_box)
         tail.addStretch(1)
-        self.skip_button = QPushButton('スキップ')
+        self.skip_button = QPushButton(T('スキップ'))
         self.skip_button.setObjectName('guideSkip')
-        self.skip_button.setToolTip('案内を閉じます。次回の起動でもう一度表示されます。')
+        self.skip_button.setToolTip(T('案内を閉じます。次回の起動でもう一度表示されます。'))
         tail.addWidget(self.skip_button)
         column.addLayout(tail)
         card.setFixedWidth(self.CARD_WIDTH)
@@ -182,7 +183,7 @@ class TutorialOverlay(QWidget):
         self.body.setText(spec['body'])
         self.position.setText(f'{self._index + 1} / {len(PAGES)}')
         self.back_button.setEnabled(self._index > 0)
-        self.next_button.setText('はじめる' if self._index == len(PAGES) - 1 else '次へ')
+        self.next_button.setText(T('はじめる') if self._index == len(PAGES) - 1 else T('次へ'))
         self._target = None
         if callable(self.on_page):
             # The host opens the surface first: the ring can only be placed once the

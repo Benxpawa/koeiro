@@ -10,6 +10,7 @@ The player can be started, stopped and re-levelled while the main stream keeps
 running, so the monitor never forces a Stop/Start cycle. Hearing your own output
 on speakers will howl: use headphones.
 """
+from src.i18n import T
 import logging
 import time
 
@@ -126,7 +127,7 @@ class MonitorPlayer:
         """Open the monitor device and start playing. Raises AudioEngineError."""
         from .engine import AudioEngineError
         if self.backend is None:
-            raise AudioEngineError("MonitorにはPortAudioが必要です。")
+            raise AudioEngineError(T("MonitorにはPortAudioが必要です。"))
         try:
             info = self.backend.query_devices(device.index)
             channels = 2 if info["max_output_channels"] >= 2 else 1
@@ -141,7 +142,7 @@ class MonitorPlayer:
             self._stream.start()
         except Exception as error:
             self.stop()
-            raise AudioEngineError(f"Monitorを開始できません。デバイスを確認してください。\n{error}") from error
+            raise AudioEngineError(T("Monitorを開始できません。デバイスを確認してください。\n{0}").format(error)) from error
         self.device_label = device.label
         log.info("Monitor start: %s", device.label)
 
@@ -212,7 +213,7 @@ def play_test_tone(backend, device, rate=48000, seconds=1.2, gain_db=-12.0,
     """
     from .engine import AudioEngineError
     if backend is None:
-        raise AudioEngineError("MonitorにはPortAudioが必要です。")
+        raise AudioEngineError(T("MonitorにはPortAudioが必要です。"))
     level = min(MAX_MONITOR_GAIN, max(0.0, 10.0**(float(gain_db)/20.0)))
     tone = test_tone(rate, seconds, 0.25*level)
     tap = MonitorTap(seconds=max(1.0, float(seconds)+0.5), rate=rate)
@@ -222,7 +223,7 @@ def play_test_tone(backend, device, rate=48000, seconds=1.2, gain_db=-12.0,
         player.start(device, rate, blocksize, tap)
     except Exception as error:
         raise AudioEngineError(
-            f"Monitorテスト音を再生できません。デバイスを確認してください。\n{error}") from error
+            T("Monitorテスト音を再生できません。デバイスを確認してください。\n{0}").format(error)) from error
     drain = timeout if timeout is not None else float(seconds)+1.0
     started = time.monotonic()
     try:

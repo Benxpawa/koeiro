@@ -17,6 +17,7 @@ Release layout this understands (see PUBLISHING.md):
 * package root of a source tree holds ``release.json``
   (``{"app": "Koeiro", "version": ..., ...}``)
 """
+from src.i18n import T
 import hashlib
 import json
 import os
@@ -99,7 +100,7 @@ def _api_get(url, timeout):
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
     except Exception as error:
-        raise UpdateError(f"更新情報を取得できませんでした: {error}") from error
+        raise UpdateError(T("更新情報を取得できませんでした: {0}").format(error)) from error
 
 
 def fetch_latest_release(repo=UPDATE_REPO, timeout=15, allow_prerelease=False):
@@ -205,7 +206,7 @@ def download_asset(url, destination, progress=None, timeout=120):
             destination.unlink()
         except OSError:
             pass
-        raise UpdateError(f"ダウンロードに失敗しました: {error}") from error
+        raise UpdateError(T("ダウンロードに失敗しました: {0}").format(error)) from error
     return destination
 
 
@@ -223,7 +224,7 @@ def extract_package(archive, destination):
                 for member in bundle.infolist():
                     target = (destination / member.filename).resolve()
                     if target != destination.resolve() and destination.resolve() not in target.parents:
-                        raise UpdateError(f"不正な同梱物です: {member.filename}")
+                        raise UpdateError(T("不正な同梱物です: {0}").format(member.filename))
                 bundle.extractall(destination)
         else:
             with tarfile.open(archive, "r:gz") as bundle:
@@ -231,7 +232,7 @@ def extract_package(archive, destination):
     except UpdateError:
         raise
     except Exception as error:
-        raise UpdateError(f"展開に失敗しました: {error}") from error
+        raise UpdateError(T("展開に失敗しました: {0}").format(error)) from error
     # A package may wrap everything in one top folder; unwrap it.
     children = [path for path in destination.iterdir()]
     if len(children) == 1 and children[0].is_dir():
@@ -244,15 +245,15 @@ def read_package_release(package_dir):
     try:
         info = json.loads((Path(package_dir) / "release.json").read_text("utf-8"))
     except (OSError, ValueError, RecursionError) as error:
-        raise UpdateError(f"更新パッケージが壊れています: {error}") from error
+        raise UpdateError(T("更新パッケージが壊れています: {0}").format(error)) from error
     if not isinstance(info, dict) or info.get("app") != "Koeiro":
-        raise UpdateError("更新パッケージが壊れています")
+        raise UpdateError(T("更新パッケージが壊れています"))
     try:
         parse_version(info.get("version", ""))
     except UpdateError:
-        raise UpdateError("更新パッケージが壊れています") from None
+        raise UpdateError(T("更新パッケージが壊れています")) from None
     if not (Path(package_dir) / "app.py").is_file():
-        raise UpdateError("更新パッケージが壊れています")
+        raise UpdateError(T("更新パッケージが壊れています"))
     return info
 
 
@@ -281,13 +282,13 @@ def verify_downloaded(path, name, table):
     """Refuse an installer whose digest is missing or differs. Never runs unverified."""
     expected = table.get(str(name))
     if not expected:
-        raise UpdateError("更新ファイルの検証情報がありません")
+        raise UpdateError(T("更新ファイルの検証情報がありません"))
     try:
         actual = sha256_of(path)
     except OSError as error:
-        raise UpdateError(f"更新ファイルを読みけません: {error}") from error
+        raise UpdateError(T("更新ファイルを読みけません: {0}").format(error)) from error
     if actual != expected.lower():
-        raise UpdateError("更新ファイルの検証に失敗しました（ダウンロードが壊れている可能性があります）")
+        raise UpdateError(T("更新ファイルの検証に失敗しました（ダウンロードが壊れている可能性があります）"))
     return actual
 
 
@@ -326,7 +327,7 @@ def _download_verified(asset, tag, progress=None):
     checksums_url = str(asset.get("checksums_url") or "")
     checksums_name = str(asset.get("checksums_name") or "")
     if not name or not checksums_url:
-        raise UpdateError("この版には検証情報（checksums）が同梱されていないため、自動更新できません")
+        raise UpdateError(T("この版には検証情報（checksums）が同梱されていないため、自動更新できません"))
     checksums_path = updates_dir() / checksums_name
     download_asset(checksums_url, checksums_path, timeout=30)
     try:
@@ -345,7 +346,7 @@ def _download_verified(asset, tag, progress=None):
 def prepare_installer(asset, tag, progress=None):
     """Download and verify a setup asset. Runs on a worker thread; returns the path."""
     if not isinstance(asset, dict) or asset.get("kind") != "setup":
-        raise UpdateError("この実行形式では自動更新できません")
+        raise UpdateError(T("この実行形式では自動更新できません"))
     target = _download_verified(asset, tag, progress=progress)
     prune_old_installers(target)
     log_update(f"verified {target.name} ({target.stat().st_size} bytes)")
@@ -359,7 +360,7 @@ def prepare_bundle(asset, tag, progress=None):
     ``release.json`` check applies here -- the digest is the validation.
     """
     if not isinstance(asset, dict) or asset.get("kind") != "bundle":
-        raise UpdateError("この実行形式では自動更新できません")
+        raise UpdateError(T("この実行形式では自動更新できません"))
     archive = _download_verified(asset, tag, progress=progress)
     staging = updates_dir() / f"staging-{tag}"
     if staging.exists():
@@ -385,10 +386,10 @@ def run_installer_and_restart(setup_path):
     """
     from .runtime_paths import is_frozen
     if not is_frozen():
-        raise UpdateError("実行ファイル版以外では使えません")
+        raise UpdateError(T("実行ファイル版以外では使えません"))
     path = Path(setup_path)
     if path.suffix.lower() != ".exe" or not path.is_file():
-        raise UpdateError("更新パッケージが壊れています")
+        raise UpdateError(T("更新パッケージが壊れています"))
     command = installer_command(path)
     log_update(f"launching installer: {path.name}")
     try:
@@ -401,7 +402,7 @@ def run_installer_and_restart(setup_path):
                              stdin=subprocess.DEVNULL, start_new_session=True, close_fds=True)
     except Exception as error:
         log_update(f"installer launch failed: {error}")
-        raise UpdateError(f"インストーラを起動できませんでした: {error}") from error
+        raise UpdateError(T("インストーラを起動できませんでした: {0}").format(error)) from error
     return command
 
 
@@ -455,10 +456,10 @@ def check_bundle(bundle_dir):
     bundle_dir = Path(bundle_dir)
     launcher = bundle_dir / "Koeiro"
     if not launcher.is_file() or not (bundle_dir / "_internal").is_dir():
-        raise UpdateError("更新パッケージが壊れています")
+        raise UpdateError(T("更新パッケージが壊れています"))
     if os.name != "nt" and not os.access(str(launcher), os.X_OK):
         # tar keeps the mode bit; a bundle that lost it would never start.
-        raise UpdateError("更新パッケージが壊れています")
+        raise UpdateError(T("更新パッケージが壊れています"))
     return bundle_dir
 
 
@@ -470,7 +471,7 @@ def begin_update_and_restart(staging_dir, version):
     """
     target = install_dir()
     if target is None:
-        raise UpdateError("この実行形式では自動更新できません")
+        raise UpdateError(T("この実行形式では自動更新できません"))
     from .runtime_paths import is_frozen
     if is_frozen():
         # A bundle carries no app.py or release.json; prepare_bundle already proved
@@ -479,7 +480,7 @@ def begin_update_and_restart(staging_dir, version):
     else:
         info = read_package_release(staging_dir)
         if not _version_matches(info.get("version"), version):
-            raise UpdateError("更新パッケージが壊れています")
+            raise UpdateError(T("更新パッケージが壊れています"))
     plan = {
         "staging": str(Path(staging_dir).resolve()),
         "install": str(Path(target).resolve()),
@@ -505,7 +506,7 @@ def begin_update_and_restart(staging_dir, version):
             subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              stdin=subprocess.DEVNULL, start_new_session=True, close_fds=True)
     except Exception as error:
-        raise UpdateError(f"更新ヘルパーを起動できませんでした: {error}") from error
+        raise UpdateError(T("更新ヘルパーを起動できませんでした: {0}").format(error)) from error
     return plan_path
 
 
@@ -519,20 +520,20 @@ def check_now(current=APP_VERSION, repo=UPDATE_REPO, timeout=15):
     kind = current_kind()
     release = fetch_latest_release(repo, timeout)
     if release is None:
-        return {"status": "error", "message": "更新情報を取得できませんでした"}
+        return {"status": "error", "message": T("更新情報を取得できませんでした")}
     tag = str(release.get("tag_name", ""))
     try:
         newer = parse_version(tag) > parse_version(current)
     except UpdateError:
-        return {"status": "error", "message": "更新情報を取得できませんでした"}
+        return {"status": "error", "message": T("更新情報を取得できませんでした")}
     if not newer:
         return {"status": "uptodate", "tag": tag}
     asset = pick_asset(release, kind=kind)
     if asset is None:
         if kind == "frozen":
             return {"status": "error",
-                    "message": "この版には実行ファイル用の配布がありません"}
-        return {"status": "error", "message": "このOS用の配布がありません"}
+                    "message": T("この版には実行ファイル用の配布がありません")}
+        return {"status": "error", "message": T("このOS用の配布がありません")}
     notes = str(release.get("body") or "")
     return {"status": "found", "tag": tag, "notes": notes[:2000],
             "url": str(release.get("html_url") or ""), "asset": asset}

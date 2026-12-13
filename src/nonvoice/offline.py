@@ -15,6 +15,7 @@ a piece are its own recorded preroll, which the endpoint detector proved
 subthreshold. A gate whose models are missing or broken routes nothing at
 all, so a fault always preserves converted audio and never raw speech.
 """
+from src.i18n import T
 import logging
 
 import numpy as np
@@ -159,14 +160,14 @@ class OfflineGate:
         try:
             directory = directory or model_files.models_dir()
             if directory is None:
-                self._error = 'モデルが見つかりません'
+                self._error = T('モデルが見つかりません')
             else:
                 self._silero, self._yamnet, self._event_ids, self._vocal_ids = \
                     model_files.load_sessions(directory)
         except Exception:
             log.exception('environment passthrough offline gate failed to load')
             self._silero = self._yamnet = None
-            self._error = 'モデルの読み込みに失敗'
+            self._error = T('モデルの読み込みに失敗')
 
     @property
     def available(self):

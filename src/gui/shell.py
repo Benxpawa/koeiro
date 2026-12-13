@@ -8,6 +8,7 @@ else lives in a drawer that overlaps from the right, so the stage never gives up
 to a settings panel (DESIGN.md section 4). Every widget the rest of the application
 already drives is still built by MainWindow; this module only owns the shell.
 """
+from src.i18n import T
 from PySide6.QtCore import (QEvent, QLineF, QObject, QPoint, QRect, QRectF, Qt, QTimer,
                             Signal)
 from PySide6.QtGui import QColor, QCursor, QPainter, QPaintEvent, QPen, QPixmap
@@ -111,9 +112,9 @@ class LevelBar(QWidget):
 
 
 STATUS_BADGES = {
-    'stopped': ('停止中', 'stopped'),
-    'running': ('変換中', 'running'),
-    'error': ('エラー', 'error'),
+    'stopped': (T('停止中'), 'stopped'),
+    'running': (T('変換中'), 'running'),
+    'error': (T('エラー'), 'error'),
 }
 
 
@@ -123,7 +124,7 @@ class StatusPill(QLabel):
     BADGES = STATUS_BADGES
 
     def __init__(self, parent=None):
-        super().__init__('停止中', parent)
+        super().__init__(T('停止中'), parent)
         self.setObjectName('statusPill')
         self.setProperty('badge', 'stopped')
 
@@ -213,16 +214,16 @@ class HeaderBar(QFrame):
         self.status = StatusPill()
         row.addWidget(self.status)
         row.addStretch(1)
-        self.voice_button = QPushButton('声リスト')
+        self.voice_button = QPushButton(T('声リスト'))
         self.voice_button.setCheckable(True)
         self.voice_button.setChecked(True)
-        self.voice_button.setToolTip('右の声リストを畳みます。畳むとステージが広がります。')
-        self.tune_button = QPushButton('調整')
-        self.tune_button.setToolTip('マイク・話し方・音量・加工・診断を開きます。')
-        self.lab_button = QPushButton('実験')
-        self.lab_button.setToolTip('追加機能を開きます（すべて既定OFF）。')
-        self.help_button = QPushButton('？ 使い方ガイド')
-        self.help_button.setToolTip('使い方ガイドを開きます（何度でも開けます）。')
+        self.voice_button.setToolTip(T('右の声リストを畳みます。畳むとステージが広がります。'))
+        self.tune_button = QPushButton(T('調整'))
+        self.tune_button.setToolTip(T('マイク・話し方・音量・加工・診断を開きます。'))
+        self.lab_button = QPushButton(T('実験'))
+        self.lab_button.setToolTip(T('追加機能を開きます（すべて既定OFF）。'))
+        self.help_button = QPushButton(T('？ 使い方ガイド'))
+        self.help_button.setToolTip(T('使い方ガイドを開きます（何度でも開けます）。'))
         # Each button names its surface in the stylesheet, so the bar shows which
         # surface is on screen by tinting just that one button.
         self.voice_button.setObjectName('headerVoice')
@@ -245,13 +246,13 @@ class HeaderBar(QFrame):
         row.addWidget(divider)
         self.minimize_button = WindowButton(WindowButton.MINIMIZE)
         self.minimize_button.setObjectName('windowButton')
-        self.minimize_button.setToolTip('最小化します。')
+        self.minimize_button.setToolTip(T('最小化します。'))
         self.maximize_button = WindowButton(WindowButton.MAXIMIZE)
         self.maximize_button.setObjectName('windowButton')
-        self.maximize_button.setToolTip('最大化します。もう一度押すと元のサイズに戻ります。')
+        self.maximize_button.setToolTip(T('最大化します。もう一度押すと元のサイズに戻ります。'))
         self.close_button = WindowButton(WindowButton.CLOSE)
         self.close_button.setObjectName('windowClose')
-        self.close_button.setToolTip('アプリを閉じます（音声デバイスを解放してから終了します）。')
+        self.close_button.setToolTip(T('アプリを閉じます（音声デバイスを解放してから終了します）。'))
         for button in (self.minimize_button, self.maximize_button, self.close_button):
             row.addWidget(button)
         self.minimize_button.clicked.connect(lambda _=False: self.minimize_clicked.emit())
@@ -358,7 +359,7 @@ class Relay(QWidget):
     """
 
     tapped = Signal()
-    LABELS = (('入力', 'マイク'), ('変換', 'Koeiro'), ('出力', '通話先'))
+    LABELS = ((T('入力'), T('マイク')), (T('変換'), 'Koeiro'), (T('出力'), T('通話先')))
     HEIGHT = 96
 
     def __init__(self, parent=None):
@@ -370,7 +371,7 @@ class Relay(QWidget):
         self.setFixedHeight(self.HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip('クリックすると Start / Stop を切り替えます。')
+        self.setToolTip(T('クリックすると Start / Stop を切り替えます。'))
 
     def set_state(self, kind):
         """kind: 'stopped', 'running' or 'error'."""
@@ -470,10 +471,10 @@ class Drawer(QFrame):
             heading.setProperty('surface', surface)
         top_row.addWidget(heading)
         top_row.addStretch(1)
-        self.close_button = QPushButton('閉じる')
+        self.close_button = QPushButton(T('閉じる'))
         self.close_button.setObjectName('drawerClose')
         self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.close_button.setToolTip('この引き出しを閉じます。')
+        self.close_button.setToolTip(T('この引き出しを閉じます。'))
         self.close_button.clicked.connect(self.dismiss)
         top_row.addWidget(self.close_button)
         column.addWidget(top)
@@ -487,9 +488,9 @@ class Drawer(QFrame):
         head_row.addWidget(self.purpose)
         self.search = QLineEdit()
         self.search.setObjectName('drawerSearch')
-        self.search.setPlaceholderText('この中を検索（Ctrl+F）')
+        self.search.setPlaceholderText(T('この中を検索（Ctrl+F）'))
         self.search.setClearButtonEnabled(True)
-        self.search.setToolTip('カードの見出しと中の文字で絞り込みます。空にすると元に戻ります。')
+        self.search.setToolTip(T('カードの見出しと中の文字で絞り込みます。空にすると元に戻ります。'))
         self.search.textChanged.connect(self.apply_filter)
         head_row.addWidget(self.search)
         self.index_box = QWidget()
@@ -505,7 +506,7 @@ class Drawer(QFrame):
         self.index_group = QButtonGroup(self)
         self.index_group.setExclusive(True)
         head_row.addWidget(self.index_box)
-        self.search_empty = QLabel('見つかりません。別の言葉で試すか、検索を空にしてください。')
+        self.search_empty = QLabel(T('見つかりません。別の言葉で試すか、検索を空にしてください。'))
         self.search_empty.setObjectName('muted')
         self.search_empty.setWordWrap(True)
         self.search_empty.setVisible(False)
@@ -592,7 +593,7 @@ class Drawer(QFrame):
             button.setObjectName('indexJump')
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setToolTip(f'{self._heading_of(group)} へ移動します。')
+            button.setToolTip(T("{0} へ移動します。").format(self._heading_of(group)))
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             button.setMinimumWidth(1)
             button.clicked.connect(lambda _checked=False, target=group: self.jump_to(target))
@@ -705,10 +706,10 @@ class VoicePanel(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 18, 16, 18)
         layout.setSpacing(10)
-        title = QLabel('ボイスプリセット')
+        title = QLabel(T('ボイスプリセット'))
         title.setObjectName('railTitle')
         layout.addWidget(title)
-        search_caption = QLabel('名前で絞り込む')
+        search_caption = QLabel(T('名前で絞り込む'))
         search_caption.setObjectName('muted')
         layout.addWidget(search_caption)
         self.search = QLineEdit()
@@ -725,8 +726,8 @@ class VoicePanel(QFrame):
         segment_layout = QHBoxLayout(segment)
         segment_layout.setContentsMargins(3, 3, 3, 3)
         segment_layout.setSpacing(2)
-        for key, label in (('all', 'すべて'), ('standard', '標準ボイス'),
-                           ('user', '追加した声')):
+        for key, label in (('all', T('すべて')), ('standard', T('標準ボイス')),
+                           ('user', T('追加した声'))):
             button = QPushButton(label)
             button.setObjectName('filterTab')
             button.setCheckable(True)
@@ -785,7 +786,7 @@ class VoiceCard(QFrame):
         text.addWidget(title)
         text.addWidget(caption)
         row.addLayout(text, 1)
-        choose = QPushButton('選択')
+        choose = QPushButton(T('選択'))
         choose.setObjectName('cardChoose')
         choose.setCursor(Qt.CursorShape.PointingHandCursor)
         choose.clicked.connect(lambda: self.selected.emit(self.key))
@@ -931,13 +932,13 @@ class AiReadiness(QFrame):
     """
 
     TEXT = {
-        'stopped': ('未起動', 'Startを押すとモデルを読み込みます。'),
-        'loading': ('読み込み中', 'モデルを準備しています。この間は Original で変換します。'),
-        'ready': ('準備完了', '選んだ声に変換できます。'),
-        'fallback': ('48000 Hz以外', 'Original で動作します。Sample Rateを48000 Hzにしてください。'),
-        'unavailable': ('利用できません',
-                        'このPCではモデルを読み込めません。Original と Female DSP は使えます。'),
-        'error': ('エラー', '「調整」の AI Voice から再読み込みしてください。'),
+        'stopped': (T('未起動'), T('Startを押すとモデルを読み込みます。')),
+        'loading': (T('読み込み中'), T('モデルを準備しています。この間は Original で変換します。')),
+        'ready': (T('準備完了'), T('選んだ声に変換できます。')),
+        'fallback': (T('48000 Hz以外'), T('Original で動作します。Sample Rateを48000 Hzにしてください。')),
+        'unavailable': (T('利用できません'),
+                        T('このPCではモデルを読み込めません。Original と Female DSP は使えます。')),
+        'error': (T('エラー'), T('「調整」の AI Voice から再読み込みしてください。')),
     }
 
     def __init__(self, parent=None):
@@ -946,7 +947,7 @@ class AiReadiness(QFrame):
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(2)
-        caption = QLabel('AIの準備状況')
+        caption = QLabel(T('AIの準備状況'))
         caption.setObjectName('muted')
         column.addWidget(caption)
         self.value = QLabel()
@@ -1073,7 +1074,9 @@ def stylesheet(asset_dir):
     arrow = (pathlib.Path(asset_dir)/'chevron_dark.svg').as_posix()
     return """
         QWidget { background: %(bg)s; color: %(text)s;
-                  font-family: Helvetica, 'neue-haas-grotesk-display', 'Noto Sans JP',
+                  font-family: Helvetica, 'neue-haas-grotesk-display',
+                  'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC',
+                  'Noto Sans CJK SC', 'Source Han Sans SC', 'Noto Sans JP',
                   YuGothic, 'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI',
                   'Segoe UI', sans-serif; font-size: 13px; font-weight: 500; }
         /* Headings and buttons speak first (din-2014 where installed, Noto Sans
@@ -1082,8 +1085,10 @@ def stylesheet(asset_dir):
         QLabel#sectionTitle, QLabel#stepTitle, QLabel#latencyValue, QLabel#aiBanner,
         QLabel#stageVoice, QLabel#guideTitle, QLabel#statusPill, QLabel#title,
         QLabel#plateFallback, QLabel#voiceAvatar, QPushButton {
-                  font-family: din-2014, 'Noto Sans JP', YuGothic, 'Yu Gothic',
-                  'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Segoe UI', sans-serif; }
+                  font-family: din-2014, 'Microsoft YaHei UI', 'Microsoft YaHei',
+                  'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans JP',
+                  YuGothic, 'Yu Gothic', 'Hiragino Kaku Gothic ProN',
+                  'Yu Gothic UI', 'Segoe UI', sans-serif; }
         QFrame#headerBar { background: %(card)s; border-bottom: 1px solid %(edge)s; }
         QFrame#headerDivider { background: %(border)s; }
         QPushButton#windowButton, QPushButton#windowClose {

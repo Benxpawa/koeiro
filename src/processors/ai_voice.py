@@ -1,3 +1,4 @@
+from src.i18n import T
 from src.vc.models import VOICE_PROFILES, is_meanvc2
 from collections import deque
 import logging
@@ -43,7 +44,7 @@ class AIVoiceProcessor(AudioProcessor):
 
     def prepare(self, sample_rate, max_frames):
         if sample_rate != 48000:
-            self.bridge.error = 'AI Voiceは48 kHz専用です。OriginalへFallback。'
+            self.bridge.error = T('AI Voiceは48 kHz専用です。OriginalへFallback。')
             self.supported = False
             return
         self.supported = True

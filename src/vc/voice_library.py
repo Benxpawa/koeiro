@@ -1,4 +1,5 @@
 """Local voice library. Only completed registrations enter the live profile list."""
+from src.i18n import T
 import hashlib
 import json
 import math
@@ -32,7 +33,7 @@ VOICE_ID = re.compile(r'user_[0-9a-f]{32}\Z')
 # shipped profile.json names it the same way, so the standard voice is never
 # presented as one of the user's own registrations.
 DEFAULT_VOICE_ID = 'user_3b11387911244c6e9a013b42fa88a458'
-DEFAULT_VOICE_NAME = '標準ボイス'
+DEFAULT_VOICE_NAME = T('標準ボイス')
 # The shipped profile records this as its source; a user registration always names
 # the audio files it was built from.
 STANDARD_VOICE_SOURCE = 'built-in'

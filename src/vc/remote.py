@@ -19,6 +19,7 @@ reports that honestly in ``describe`` instead of pretending to accept it.
 Nothing here is called from the audio callback: a network round trip per block would
 guarantee overruns.
 """
+from src.i18n import T
 from contextlib import contextmanager
 from dataclasses import dataclass
 import json
@@ -106,7 +107,7 @@ class RemoteClient:
             self._socket.settimeout(self.timeout)
         except OSError as error:
             self._socket = None
-            raise RemoteError(f'{self.host}:{self.port} に接続できません: {error}') from error
+            raise RemoteError(T("{0}:{1} に接続できません: {2}").format(self.host, self.port, error)) from error
         return self
 
     def close(self):

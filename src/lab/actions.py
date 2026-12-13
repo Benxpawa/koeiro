@@ -10,6 +10,7 @@ reports what it measured instead of playing audio -- a listening check is the us
 to make, on their own machine. ``speaker_test`` runs the tracker over two real
 reference recordings and reports how well they separated, including when they did not.
 """
+from src.i18n import T
 import json
 import logging
 from pathlib import Path
@@ -41,13 +42,13 @@ def load_wav(path, target_rate=None):
             raw = handle.readframes(handle.getnframes())
             samples = np.frombuffer(raw, dtype='<i2').astype(np.float32) / 32768.0
     except (wave.Error, EOFError) as error:
-        raise ValueError(f'16-bit PCM WAV として読めません: {Path(path).name}') from error
+        raise ValueError(T("16-bit PCM WAV として読めません: {0}").format(Path(path).name)) from error
     if channels > 1:
         samples = samples.reshape(-1, channels).mean(axis=1)
     if not samples.size:
         # A header-only WAV is readable but useless: cloning and diarization both
         # need samples, and an empty array travels far before it complains.
-        raise ValueError(f'音声が入っていない WAV です: {Path(path).name}')
+        raise ValueError(T("音声が入っていない WAV です: {0}").format(Path(path).name))
     if target_rate and rate != target_rate:
         index = np.linspace(0, samples.size - 1, max(1, round(samples.size * target_rate / rate)))
         samples = np.interp(index, np.arange(samples.size), samples).astype(np.float32)
@@ -104,7 +105,7 @@ def translate_batch(root, provider, voice, reference_path, texts, output_path,
             parts.append(np.asarray(audio, dtype=np.float32).reshape(-1))
     elapsed = time.perf_counter() - started
     if not parts:
-        return f'{status} · 音声が生成されませんでした（{len(lines)}件）'
+        return T("{0} · 音声が生成されませんでした（{1}件）").format(status, len(lines))
     gap = np.zeros(max(0, round(gap_ms / 1000.0 * sample_rate)), dtype=np.float32)
     joined = parts[0]
     for part in parts[1:]:
@@ -116,9 +117,8 @@ def translate_batch(root, provider, voice, reference_path, texts, output_path,
     realtime = elapsed / seconds if seconds else 0.0
     preview = ' / '.join(repr(line) for line in translated_lines[:3])
     if len(translated_lines) > 3:
-        preview += f' …他{len(translated_lines) - 3}件'
-    return (f'{status} · {len(lines)}件 {preview} · {seconds:.2f}秒の音声を {elapsed:.2f}秒で生成'
-            f'（RTF {realtime:.2f}）→ {Path(output_path).name}。再生と聴感は未確認です。')
+        preview += T(" …他{0}件").format(len(translated_lines) - 3)
+    return (T("{0} · {1}件 {2} · {3:.2f}秒の音声を {4:.2f}秒で生成（RTF {5:.2f}）→ {6}。再生と聴感は未確認です。").format(status, len(lines), preview, seconds, elapsed, realtime, Path(output_path).name))
 
 
 def translate_test(root, provider, voice, reference_path, text, output_path,
@@ -134,16 +134,16 @@ def translate_test(root, provider, voice, reference_path, text, output_path,
 def probe_worker(host, port, timeout=3.0):
     """One connection test against a LAN worker, reported as a sentence."""
     if not host:
-        return 'ホストが未設定です。GPU機のIPかホスト名を入れてください。'
+        return T('ホストが未設定です。GPU機のIPかホスト名を入れてください。')
     client = remote.RemoteClient(host, port, timeout)
     try:
         with client:
             status = client.describe()
     except remote.RemoteError as error:
-        return f'接続できません: {error}'
+        return T("接続できません: {0}").format(error)
     if not status.available:
-        return f'ワーカーが応答しません: {status.detail}'
-    return f'{status.worker} に接続しました（protocol {status.version}）· {status.detail}'
+        return T("ワーカーが応答しません: {0}").format(status.detail)
+    return T("{0} に接続しました（protocol {1}）· {2}").format(status.worker, status.version, status.detail)
 
 
 def speaker_test(folder_a, folder_b, speakers=2, sample_rate=48000):
@@ -170,7 +170,7 @@ def speaker_test(folder_a, folder_b, speakers=2, sample_rate=48000):
                 found.append(state.label)
         labels[label] = found
         if not found:
-            return f'{label} の参照音声からは声を検出できませんでした（囁き・無音・短すぎ）'
+            return T("{0} の参照音声からは声を検出できませんでした（囁き・無音・短すぎ）").format(label)
     dominant = {}
     purity = {}
     for label, found in labels.items():
@@ -178,10 +178,5 @@ def speaker_test(folder_a, folder_b, speakers=2, sample_rate=48000):
         dominant[label] = winner
         purity[label] = found.count(winner) / len(found)
     if dominant['A'] != dominant['B']:
-        return (f'2つの声を別の話者として分離しました'
-                f'（A→話者{dominant["A"]} {purity["A"]*100:.0f}%, '
-                f'B→話者{dominant["B"]} {purity["B"]*100:.0f}%, '
-                f'重心 {len(tracker._centroids)} 個）')
-    return (f'分離できませんでした: どちらも話者{dominant["A"]}と判定されました'
-            f'（A {purity["A"]*100:.0f}%, B {purity["B"]*100:.0f}%）。'
-            '声の高さと明るさが近いと、この方式では区別できません。')
+        return (T("2つの声を別の話者として分離しました（A→話者{0} {1:.0f}%, B→話者{2} {3:.0f}%, 重心 {4} 個）").format(dominant["A"], purity["A"]*100, dominant["B"], purity["B"]*100, len(tracker._centroids)))
+    return (T("分離できませんでした: どちらも話者{0}と判定されました（A {1:.0f}%, B {2:.0f}%）。声の高さと明るさが近いと、この方式では区別できません。").format(dominant["A"], purity["A"]*100, purity["B"]*100))

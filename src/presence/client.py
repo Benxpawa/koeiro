@@ -15,6 +15,7 @@ reconnect delay before trying again.
 Nothing here touches audio: the GUI thread only assigns a frozen snapshot and sets an
 event, so a closed or slow Discord can never delay a callback.
 """
+from src.i18n import T
 import logging
 import os
 import threading
@@ -120,13 +121,13 @@ class PresenceClient:
     def label(self):
         """One line for the settings page, in the reader's words."""
         if self._status == STATUS_CONNECTED:
-            return ('接続中: Discordのアクティビティに表示されています'
-                    + (f'（Discordが拒否: {self._error}）' if self._error else ''))
+            return (T('接続中: Discordのアクティビティに表示されています')
+                    + (T("（Discordが拒否: {0}）").format(self._error) if self._error else ''))
         if self._status == STATUS_SEARCHING:
-            return 'Discordを待っています（起動すると自動でつながります）'
+            return T('Discordを待っています（起動すると自動でつながります）')
         if self._status == STATUS_ERROR:
-            return f'接続できません：{self._error}' if self._error else '接続できません'
-        return 'オフ'
+            return T("接続できません：{0}").format(self._error) if self._error else T('接続できません')
+        return T('オフ')
 
     # -- worker ----------------------------------------------------------------
 

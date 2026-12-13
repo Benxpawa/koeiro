@@ -5,6 +5,7 @@ an unpublished bundle; the dialog shows those measurements, lets the person drop
 individual clips, and only then asks the worker to publish. Re-selecting therefore
 never re-runs the encoder.
 """
+from src.i18n import T
 import json
 import time
 from pathlib import Path
@@ -20,8 +21,8 @@ from src.vc.voice_library import ROOT
 
 # Accepted by decodability rather than by suffix, so the dialog must not imply a
 # short list either.
-FILE_FILTER = ('音声ファイル (*.wav *.mp3 *.m4a *.flac *.ogg *.oga *.aac *.wma '
-               '*.opus *.aiff *.aif *.mp4 *.webm);;すべてのファイル (*)')
+FILE_FILTER = (T('音声ファイル (*.wav *.mp3 *.m4a *.flac *.ogg *.oga *.aac *.wma '
+               '*.opus *.aiff *.aif *.mp4 *.webm);;すべてのファイル (*)'))
 MAX_REPORTED_CLIPS = 12
 DETAIL_HEIGHT = 200
 LOG_NAME = 'voice-registration.log'
@@ -72,32 +73,32 @@ def format_report(report):
     retained = report.get('retained_seconds')
     budget = report.get('budget_seconds')
     if isinstance(retained, (int, float)):
-        lines.append('採用 {}秒 / {}区間'.format(float(retained), len(selections)))
+        lines.append(T('採用 {}秒 / {}区間').format(float(retained), len(selections)))
         if isinstance(budget, (int, float)):
-            lines[-1] += '（上限 {:.0f}秒）'.format(float(budget))
-    for key, label in (('source_seconds', '元音声'), ('speech_seconds', '発話時間'),
-                       ('region_count', '発話区間'), ('candidate_count', '判定区間'),
-                       ('accepted_count', '採用候補')):
+            lines[-1] += T('（上限 {:.0f}秒）').format(float(budget))
+    for key, label in (('source_seconds', T('元音声')), ('speech_seconds', T('発話時間')),
+                       ('region_count', T('発話区間')), ('candidate_count', T('判定区間')),
+                       ('accepted_count', T('採用候補'))):
         value = report.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             lines.append('{}: {}'.format(label, '{:.2f}'.format(float(value))
                                          if isinstance(value, float) else value))
     contamination = report.get('contamination')
     if isinstance(contamination, dict) and contamination.get('flags'):
-        labels = {'background_music_suspected': 'BGM疑い', 'little_silence': '無音が少ない',
-                  'multiple_speakers_possible': '複数話者の疑い'}
-        lines.append('注意: ' + ', '.join(labels.get(flag, flag)
+        labels = {'background_music_suspected': T('BGM疑い'), 'little_silence': T('無音が少ない'),
+                  'multiple_speakers_possible': T('複数話者の疑い')}
+        lines.append(T('注意: ') + ', '.join(labels.get(flag, flag)
                                           for flag in contamination['flags']))
         gap = contamination.get('gap_level_db')
         if isinstance(gap, (int, float)):
-            lines.append('  発話/無音の差: {:.1f}dB'.format(float(gap)))
+            lines.append(T('  発話/無音の差: {:.1f}dB').format(float(gap)))
     rejected = report.get('rejected') or {}
     if rejected:
-        lines.append('不採用: ' + ', '.join('{}×{}'.format(k, v) for k, v in sorted(rejected.items())))
+        lines.append(T('不採用: ') + ', '.join('{}×{}'.format(k, v) for k, v in sorted(rejected.items())))
     if selections:
         lines.append('')
         lines.append('{:>3} {:>8} {:>7} {:>8} {:>8} {:>6}'.format(
-            '#', '開始', '長さ', 'SNR', '声高', '品質'))
+            '#', T('開始'), T('長さ'), 'SNR', T('声高'), T('品質')))
         for index, row in enumerate(selections[:MAX_REPORTED_CLIPS], 1):
             snr = row.get('snr_db')
             pitch = row.get('f0_median_hz')
@@ -109,7 +110,7 @@ def format_report(report):
                 '{:.0f}Hz'.format(float(pitch)) if isinstance(pitch, (int, float)) else '-',
                 float(row.get('quality', 0.0))))
         if len(selections) > MAX_REPORTED_CLIPS:
-            lines.append('… 他{}区間'.format(len(selections) - MAX_REPORTED_CLIPS))
+            lines.append(T('… 他{}区間').format(len(selections) - MAX_REPORTED_CLIPS))
     for advice in report.get('advice') or []:
         lines.append('※ ' + str(advice))
     return '\n'.join(lines)
@@ -118,7 +119,7 @@ def format_report(report):
 class VoiceRegistrationDialog(QDialog):
     def __init__(self, parent=None, ready=lambda: True, voices=None):
         super().__init__(parent)
-        self.setWindowTitle('音声ファイルから声を追加')
+        self.setWindowTitle(T('音声ファイルから声を追加'))
         self.setMinimumWidth(460)
         self.resize(500, 620)
         self.setSizeGripEnabled(True)
@@ -144,7 +145,7 @@ class VoiceRegistrationDialog(QDialog):
         self.on_success = None
         self.last_report = None
         self.layout = QVBoxLayout(self)
-        heading = QLabel('新しい声をライブラリへ')
+        heading = QLabel(T('新しい声をライブラリへ'))
         heading.setObjectName('sectionTitle')
         self.layout.addWidget(heading)
         # The body scrolls so a long clip list can never push the confirm
@@ -163,44 +164,44 @@ class VoiceRegistrationDialog(QDialog):
         page_files = QWidget()
         files_layout = QVBoxLayout(page_files)
         files_layout.setContentsMargins(4, 4, 4, 4)
-        note = QLabel('一人で話している、BGMのない録音が適しています。\n'
-                      '10秒以上で登録できます（長いほど安定）。話している部分だけを自動で選びます。')
+        note = QLabel(T('一人で話している、BGMのない録音が適しています。\n'
+                      '10秒以上で登録できます（長いほど安定）。話している部分だけを自動で選びます。'))
         note.setWordWrap(True)
         files_layout.addWidget(note)
-        self.file_button = QPushButton('音声ファイルを選ぶ…')
+        self.file_button = QPushButton(T('音声ファイルを選ぶ…'))
         self.file_button.clicked.connect(self.choose_file)
         files_layout.addWidget(self.file_button)
-        self.filename = QLabel('WAV / MP3 / M4A / FLAC / OGG / AAC / WMA / Opus など')
+        self.filename = QLabel(T('WAV / MP3 / M4A / FLAC / OGG / AAC / WMA / Opus など'))
         self.filename.setWordWrap(True)
         self.filename.setTextFormat(Qt.TextFormat.PlainText)
         files_layout.addWidget(self.filename)
-        files_layout.addWidget(QLabel('声の名前'))
+        files_layout.addWidget(QLabel(T('声の名前')))
         self.name = QLineEdit()
         self.name.setMaxLength(80)
-        self.name.setPlaceholderText('例：落ち着いた声')
+        self.name.setPlaceholderText(T('例：落ち着いた声'))
         files_layout.addWidget(self.name)
         # Phase 5: extend a registered voice instead of creating one.
         self.add_group = QWidget()
         add_layout = QHBoxLayout(self.add_group)
         add_layout.setContentsMargins(0, 0, 0, 0)
-        self.add_to = QCheckBox('既存の声に追加する')
+        self.add_to = QCheckBox(T('既存の声に追加する'))
         add_layout.addWidget(self.add_to)
         self.voice_picker = QComboBox()
-        self.voice_picker.setPlaceholderText('追加先の声を選ぶ')
+        self.voice_picker.setPlaceholderText(T('追加先の声を選ぶ'))
         self.voice_picker.setEnabled(False)
         self.set_voices(voices or [])
         add_layout.addWidget(self.voice_picker, 1)
         self.add_to.toggled.connect(self.voice_picker.setEnabled)
         files_layout.addWidget(self.add_group)
-        self.toolbox.addItem(page_files, '① 音声ファイルと名前')
+        self.toolbox.addItem(page_files, T('① 音声ファイルと名前'))
         # Page 2: clip selection with bulk toggles.
         page_clips = QWidget()
         clips_layout = QVBoxLayout(page_clips)
         clips_layout.setContentsMargins(4, 4, 4, 4)
         bulk = QHBoxLayout()
-        self.select_all_button = QPushButton('すべて選択')
+        self.select_all_button = QPushButton(T('すべて選択'))
         self.select_all_button.clicked.connect(lambda: self.set_all_clips(True))
-        self.select_none_button = QPushButton('すべて外す')
+        self.select_none_button = QPushButton(T('すべて外す'))
         self.select_none_button.clicked.connect(lambda: self.set_all_clips(False))
         bulk.addWidget(self.select_all_button)
         bulk.addWidget(self.select_none_button)
@@ -211,7 +212,7 @@ class VoiceRegistrationDialog(QDialog):
         self.clip_layout.setContentsMargins(0, 0, 0, 0)
         self.clip_layout.setSpacing(2)
         clips_layout.addWidget(self.clip_rows)
-        self.toolbox.addItem(page_clips, '② 使う区間を選ぶ')
+        self.toolbox.addItem(page_clips, T('② 使う区間を選ぶ'))
         # Page 3: full measurement report.
         page_details = QWidget()
         details_layout = QVBoxLayout(page_details)
@@ -222,11 +223,11 @@ class VoiceRegistrationDialog(QDialog):
         self.details.setMinimumHeight(DETAIL_HEIGHT)
         self.details.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         details_layout.addWidget(self.details)
-        self.toolbox.addItem(page_details, '③ 詳細レポート')
+        self.toolbox.addItem(page_details, T('③ 詳細レポート'))
         # Clip and report pages stay disabled until phase 1 produces a bundle.
         self.toolbox.setItemEnabled(1, False)
         self.toolbox.setItemEnabled(2, False)
-        self.status = QLabel('元のファイルは変更しません。登録後も、今の声へ戻せます。')
+        self.status = QLabel(T('元のファイルは変更しません。登録後も、今の声へ戻せます。'))
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.layout.addWidget(self.status)
@@ -234,10 +235,10 @@ class VoiceRegistrationDialog(QDialog):
         self.progress.hide()
         self.layout.addWidget(self.progress)
         actions = QHBoxLayout()
-        self.submit = QPushButton('この声を登録')
+        self.submit = QPushButton(T('この声を登録'))
         self.submit.setObjectName('start')
         self.submit.clicked.connect(self.on_submit)
-        self.cancel_button = QPushButton('閉じる')
+        self.cancel_button = QPushButton(T('閉じる'))
         self.cancel_button.clicked.connect(self.reject)
         actions.addWidget(self.submit)
         actions.addWidget(self.cancel_button)
@@ -282,7 +283,7 @@ class VoiceRegistrationDialog(QDialog):
             self.add_group.setVisible(bool(entries))
 
     def choose_file(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, 'Reference音声を選択', '', FILE_FILTER)
+        paths, _ = QFileDialog.getOpenFileNames(self, T('Reference音声を選択'), '', FILE_FILTER)
         if paths:
             self.set_sources(paths)
 
@@ -293,7 +294,7 @@ class VoiceRegistrationDialog(QDialog):
         if len(paths) == 1:
             self.filename.setText(Path(paths[0]).name)
         elif paths:
-            self.filename.setText('{} 個を選択（{}…）'.format(len(paths), Path(paths[0]).name))
+            self.filename.setText(T('{} 個を選択（{}…）').format(len(paths), Path(paths[0]).name))
         if not self.name.text().strip() and paths:
             self.name.setText(Path(paths[0]).stem[:80])
 
@@ -308,7 +309,7 @@ class VoiceRegistrationDialog(QDialog):
         self.target_voice = (str(self.voice_picker.currentData() or '').strip()
                              if self.add_to.isChecked() else '')
         if self.add_to.isChecked() and not self.target_voice:
-            self.status.setText('追加先の声を選んでください。')
+            self.status.setText(T('追加先の声を選んでください。'))
             return
         self.start_process(self.build_arguments(), self.on_analysis_ready)
 
@@ -325,11 +326,11 @@ class VoiceRegistrationDialog(QDialog):
         if self.process is not None:
             return
         if not self.ready():
-            self.status.setText('変換Workerの停止を待っています。少し待ってから登録してください。')
+            self.status.setText(T('変換Workerの停止を待っています。少し待ってから登録してください。'))
             return
         script = worker_script()
         if script is None:
-            self.status.setText('登録用のプログラムが見つかりません。AI環境をセットアップし直してください。')
+            self.status.setText(T('登録用のプログラムが見つかりません。AI環境をセットアップし直してください。'))
             return
         root = script.parents[1]
         try:
@@ -359,10 +360,10 @@ class VoiceRegistrationDialog(QDialog):
             self.last_activity = self.started
             for widget in (self.file_button, self.name, self.add_to, self.voice_picker):
                 widget.setEnabled(False)
-            self.cancel_button.setText('登録を中止')
+            self.cancel_button.setText(T('登録を中止'))
             self.progress.setRange(0, 0)
             self.progress.show()
-            self.status.setText('準備しています…')
+            self.status.setText(T('準備しています…'))
             process.start(str(executable), ['-u', str(script)] + arguments)
             self.watchdog.start()
         except (OSError, RuntimeError, ImportError) as error:
@@ -375,19 +376,19 @@ class VoiceRegistrationDialog(QDialog):
         self.bundle_report = row.get('report') or self.last_report
         self.bundle_sources = row.get('sources') or []
         if not self.bundle or not self.bundle_report:
-            self.status.setText('選択データを受信できませんでした。最初からやり直してください。')
+            self.status.setText(T('選択データを受信できませんでした。最初からやり直してください。'))
             return
         self.show_report(self.bundle_report)
         self.build_clip_rows()
         self.toolbox.setItemEnabled(1, True)
         self.toolbox.setItemEnabled(2, True)
         self.toolbox.setCurrentIndex(1)
-        self.submit.setText('この内容で登録')
+        self.submit.setText(T('この内容で登録'))
         self.submit.setEnabled(True)
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
         self.progress.hide()
-        self.status.setText('{}区間を選択しました。必要なら外してから登録してください。'
+        self.status.setText(T('{}区間を選択しました。必要なら外してから登録してください。')
                             .format(len(self.bundle_report.get('selections') or [])))
 
     def build_clip_rows(self):
@@ -398,7 +399,7 @@ class VoiceRegistrationDialog(QDialog):
         self.clips = []
         selections = (self.bundle_report or {}).get('selections') or []
         for index, row in enumerate(selections):
-            box = QCheckBox('区間 {}：{:.1f}s〜{:.1f}s（{:.1f}秒 / SNR {} / 声高 {}）'.format(
+            box = QCheckBox(T('区間 {}：{:.1f}s〜{:.1f}s（{:.1f}秒 / SNR {} / 声高 {}）').format(
                 index + 1, float(row.get('offset_seconds', 0.0)),
                 float(row.get('offset_seconds', 0.0)) + float(row.get('duration_seconds', 0.0)),
                 float(row.get('duration_seconds', 0.0)),
@@ -425,17 +426,17 @@ class VoiceRegistrationDialog(QDialog):
         report = self.bundle_report or {}
         total = sum(float((report.get('selections') or [])[index].get('duration_seconds', 0.0))
                     for index in indices)
-        self.status.setText('{}区間 / {:.1f}秒 を選択中。'.format(len(indices), total))
+        self.status.setText(T('{}区間 / {:.1f}秒 を選択中。').format(len(indices), total))
 
     def publish_selected(self):
         indices = self.selected_indices()
         if not indices:
-            self.status.setText('発話区間を1つ以上選んでください。')
+            self.status.setText(T('発話区間を1つ以上選んでください。'))
             return
         self.progress.setRange(0, 0)
         self.progress.show()
-        self.status.setText('登録しています…')
-        arguments = ['--finalize', self.bundle, '--name', self.name.text().strip() or '声',
+        self.status.setText(T('登録しています…'))
+        arguments = ['--finalize', self.bundle, '--name', self.name.text().strip() or T('声'),
                      '--clips', ','.join(str(index) for index in indices)]
         self.start_process(arguments, self.on_registered)
 
@@ -485,7 +486,7 @@ class VoiceRegistrationDialog(QDialog):
 
     def process_error(self, error):
         if error == QProcess.ProcessError.FailedToStart:
-            self.last_error = '登録用Pythonを起動できませんでした。'+self.process.errorString()
+            self.last_error = T('登録用Pythonを起動できませんでした。')+self.process.errorString()
             self.process_finished(-1, QProcess.ExitStatus.CrashExit)
 
     def process_finished(self, code, status):
@@ -513,12 +514,12 @@ class VoiceRegistrationDialog(QDialog):
                 return
         self.registered_id = None
         self.progress.hide()
-        self.status.setText(self.last_error or '登録に失敗しました。{}を確認してください。'
+        self.status.setText(self.last_error or T('登録に失敗しました。{}を確認してください。')
                             .format(log_path()))
         for widget in (self.file_button, self.name, self.add_to, self.voice_picker):
             widget.setEnabled(True)
-        self.cancel_button.setText('閉じる')
-        self.submit.setText('この声を登録')
+        self.cancel_button.setText(T('閉じる'))
+        self.submit.setText(T('この声を登録'))
         self.submit.setEnabled(True)
 
     def discard_bundle(self):
@@ -537,11 +538,11 @@ class VoiceRegistrationDialog(QDialog):
             return
         decision = watchdog_decision(time.monotonic(), self.started, self.last_activity)
         if decision == 'stalled':
-            self.last_error = ('登録処理からの応答が%d分間止まったため、処理を停止しました。'
+            self.last_error = (T('登録処理からの応答が%d分間止まったため、処理を停止しました。')
                                % int(WATCHDOG_STALL_SECONDS//60))
             self.terminate_worker()
         elif decision == 'timeout':
-            self.last_error = ('登録処理が上限の%d時間を超えたため、処理を停止しました。'
+            self.last_error = (T('登録処理が上限の%d時間を超えたため、処理を停止しました。')
                                % int(WATCHDOG_ABSOLUTE_SECONDS//3600))
             self.terminate_worker()
 
@@ -559,7 +560,7 @@ class VoiceRegistrationDialog(QDialog):
     def reject(self):
         if self.process is not None:
             self.cancel_requested = True
-            self.status.setText('登録を中止しています…')
+            self.status.setText(T('登録を中止しています…'))
             self.terminate_worker()
         elif self.bundle:
             self.discard_bundle()

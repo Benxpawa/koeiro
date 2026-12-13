@@ -1,3 +1,4 @@
+from src.i18n import T
 from dataclasses import dataclass
 import logging
 import math
@@ -79,7 +80,7 @@ class AudioEngine:
         api = self.backend.query_hostapis(current["hostapi"])
         if (current["name"] != device.name or api["name"] != device.host_api
                 or current[f"max_{direction}_channels"] < 1):
-            raise AudioEngineError("Audio device disconnected / デバイスを再選択してください")
+            raise AudioEngineError(T("Audio device disconnected / デバイスを再選択してください"))
 
     def _supported_channels(self, device, direction, rate, extra):
         maximum = getattr(device, f"max_{direction}_channels")
@@ -96,9 +97,9 @@ class AudioEngine:
             except Exception as error:
                 last_error = error
         raise AudioEngineError(
-            f"{direction}の{rate} Hz形式が利用できません。"
-            + ("Windows側も同じHzに設定してください。" if sys.platform == "win32"
-               else "OS側の音声設定も同じHzにしてください。")
+            T("{0}の{1} Hz形式が利用できません。").format(direction, rate)
+            + (T("Windows側も同じHzに設定してください。") if sys.platform == "win32"
+               else T("OS側の音声設定も同じHzにしてください。"))
             + f"\n{last_error}") from last_error
 
     def start(self, config: EngineConfig):
@@ -110,8 +111,8 @@ class AudioEngine:
                  config.input_device.label, config.output_device.label,
                  config.sample_rate, config.buffer_size)
         if config.input_device.host_api != config.output_device.host_api:
-            recommended = "両方 [Windows WASAPI]" if sys.platform == "win32" else "入出力で同じ方式"
-            raise AudioEngineError(f"InputとOutputは同じ方式を選んでください（{recommended}を推奨）。")
+            recommended = T("両方 [Windows WASAPI]") if sys.platform == "win32" else T("入出力で同じ方式")
+            raise AudioEngineError(T("InputとOutputは同じ方式を選んでください（{0}を推奨）。").format(recommended))
         self._check_device(config.input_device, "input")
         self._check_device(config.output_device, "output")
         extra = None
@@ -159,7 +160,7 @@ class AudioEngine:
                 self.start_monitor(config.monitor_device)
         except Exception as error:
             self.stop()
-            raise AudioEngineError(f"開始できません。デバイス・マイク権限・形式を確認してください。\n{error}") from error
+            raise AudioEngineError(T("開始できません。デバイス・マイク権限・形式を確認してください。\n{0}").format(error)) from error
 
     def start_monitor(self, device):
         """Start (or restart) the best-effort monitor on a running engine.
@@ -264,9 +265,9 @@ class AudioEngine:
             self.cpu_load = float(getattr(self._stream, "cpu_load", 0.0))
             if self._callback_error is not None:
                 error = self._callback_error
-                raise AudioEngineError(f"音声処理エラー: {error}") from error
+                raise AudioEngineError(T("音声処理エラー: {0}").format(error)) from error
             if self._finished or not self._stream.active or now - self._last_callback > 2.0:
-                raise AudioEngineError("Audio device disconnected / 音声デバイスが停止しました。接続を確認してください。")
+                raise AudioEngineError(T("Audio device disconnected / 音声デバイスが停止しました。接続を確認してください。"))
         except Exception:
             log.exception("Device error / audio engine stopped")
             self.stop()
@@ -295,7 +296,7 @@ class AudioEngine:
             except Exception:
                 log.exception("Processor stop failed after device close error")
             # Retain the reference to prevent reopening an uncertain device.
-            raise AudioEngineError("音声ストリームを閉じられません。アプリを再起動してください。") from error
+            raise AudioEngineError(T("音声ストリームを閉じられません。アプリを再起動してください。")) from error
         self._stream = None
         self.chain.stop()
         self.input_peak = self.output_peak = 0.0
