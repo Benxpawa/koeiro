@@ -26,8 +26,19 @@ def main():
     parser.add_argument("--no-splash", action="store_true", help="Skip the startup splash")
     parser.add_argument("--apply-update", metavar="PLAN", default=None,
                         help="Apply a staged update from a plan file, then exit (used by the updater)")
+    parser.add_argument("--lang-check", metavar="OUT", default=None,
+                        help="Write a few translated labels to OUT and exit (verifies packaging)")
     args = parser.parse_args()
     configure_logging(args.data_dir / "logs")
+    if args.lang_check:
+        # The frozen exe has no console, so the proof of a working translation table
+        # has to land in a file. CI reads it back after packaging.
+        from src.i18n import ENABLED, T, fmt
+        Path(args.lang_check).write_text(json.dumps(
+            {"enabled": ENABLED, "samples": [T("声"), T("オフ"), T("開始"),
+                                            fmt("直近VC {0:.1f}秒", 1.25)]},
+            ensure_ascii=False), encoding="utf-8")
+        return 0
     if args.apply_update:
         from src.update_swap import main as apply_update
         return apply_update(args.apply_update)

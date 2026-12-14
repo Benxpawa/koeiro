@@ -14,7 +14,7 @@ on:
       tag:
         description: "版本号（例: v0.13.6）"
         required: true
-        default: "v0.13.6"
+        default: "v0.13.7"
       publish:
         description: "同时创建/更新 Release 并上传安装包"
         type: boolean
@@ -25,7 +25,7 @@ permissions:
 
 env:
   PYTHONIOENCODING: utf-8
-  TAG: ${{ inputs.tag || 'v0.13.6' }}
+  TAG: ${{ inputs.tag || 'v0.13.7' }}
 
 jobs:
   windows-setup:
@@ -80,6 +80,18 @@ jobs:
           .venv/Scripts/python.exe tools/build_windows_setup.py \
             --tag "$TAG" --rebuild \
             --gui-python .venv/Scripts/python.exe
+
+      - name: 安装包内的汉化自检
+        shell: bash
+        run: |
+          "dist/Koeiro/Koeiro.exe" --lang-check build/language.json --data-dir build >/dev/null
+          python - <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path("build/language.json").read_text("utf-8"))
+          assert data["enabled"], data
+          assert "声音" in data["samples"], data
+          print("packaged i18n ok:", data["samples"])
+          PY
 
       - name: 上传 artifact
         uses: actions/upload-artifact@v4
