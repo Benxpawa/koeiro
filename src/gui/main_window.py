@@ -560,7 +560,7 @@ class MainWindow(QMainWindow):
         for frames in BUFFERS:
             self.buffer.addItem(f"{frames} samples", frames)
         self.buffer.setCurrentIndex(self.buffer.findData(self.settings.buffer_size))
-        options.addRow("Buffer", self.buffer)
+        options.addRow(T("Buffer"), self.buffer)
         device_details.addLayout(options)
         self.recommended = QPushButton(T('推奨設定を適用（48 kHz / 256 / 標準ボイス）'))
         self.recommended.setToolTip(T('このPCで実測した推奨値にそろえます。デバイスの選択は変わりません。'))
@@ -1474,7 +1474,7 @@ class MainWindow(QMainWindow):
                 continue
             widget=QDoubleSpinBox(); widget.setRange(low,high)
             widget.setDecimals(2 if high<=2 else 0); widget.setSingleStep(.05 if high<=2 else 5)
-            widget.setValue(getattr(p,name)); form.addRow(labels[name],widget)
+            widget.setValue(getattr(p,name)); form.addRow(T(labels[name]),widget)
             self.prosody_advanced[name]=widget
             widget.valueChanged.connect(self._prosody_advanced_changed)
         self.prosody_update=QComboBox()
@@ -2197,7 +2197,7 @@ class MainWindow(QMainWindow):
         self.latency_detail.setObjectName("muted")
         self.latency_detail.setTextFormat(Qt.TextFormat.PlainText)
         column.addWidget(self.latency_detail)
-        self.xruns = QLabel("Underflow: 0 · Overflow: 0")
+        self.xruns = QLabel(T("Underflow: 0 · Overflow: 0"))
         self.xruns.setObjectName("muted")
         column.addWidget(self.xruns)
         self.health = QLabel('Realtime Health: Waiting')
@@ -2769,7 +2769,7 @@ class MainWindow(QMainWindow):
         # Text readout only: the LevelBar strip below already draws the level,
         # and a second full-width bar reads as decoration rather than signal.
         row = QHBoxLayout()
-        row.addWidget(QLabel(name))
+        row.addWidget(QLabel(T(name)))
         text = QLabel("−80.0 dBFS")
         row.addStretch()
         row.addWidget(text)
@@ -2787,7 +2787,7 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(2)
         row = QHBoxLayout()
-        row.addWidget(QLabel(name))
+        row.addWidget(QLabel(T(name)))
         row.addStretch()
         label = QLabel()
         row.addWidget(label)
@@ -2811,7 +2811,7 @@ class MainWindow(QMainWindow):
         column = QVBoxLayout(container)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(2)
-        column.addWidget(QLabel(name))
+        column.addWidget(QLabel(T(name)))
         column.addWidget(widget)
         widget.container = container
         return container
@@ -3421,7 +3421,7 @@ class MainWindow(QMainWindow):
         self.input_bar.set_level(self._display_input)
         self._update_stage(snapshot)
         self._update_ai_readiness()
-        self.xruns.setText(f"Underflow: {snapshot.underflows} · Overflow: {snapshot.overflows}"
+        self.xruns.setText(T("Underflow: ") + str(snapshot.underflows) + T(" · Overflow: ") + str(snapshot.overflows)
                           + (T(" · 音切れ時はBufferを増やしてください") if snapshot.underflows or snapshot.overflows else ""))
         self._update_latency()
         now = time.monotonic()
