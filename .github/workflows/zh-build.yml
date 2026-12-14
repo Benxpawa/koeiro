@@ -108,6 +108,6 @@ jobs:
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Koeiro $TAG 简体中文版" \
-              --notes "基于上游 0.13.5 的界面汉化版，版本号顺延为 0.13.6。安装后如需切换回日文界面，设置环境变量 KOEIRO_UI_LANG=ja。"
+              --notes "基于上游 0.13.5 的界面汉化版。界面默认简体中文，设置环境变量 KOEIRO_UI_LANG=ja 可切回日文。"
           fi
           gh release upload "$TAG" dist/setup/* --clobber
