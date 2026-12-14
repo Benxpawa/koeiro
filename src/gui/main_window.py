@@ -271,9 +271,9 @@ class MainWindow(QMainWindow):
         transport_layout = QHBoxLayout(transport)
         transport_layout.setContentsMargins(0, 10, 0, 0)
         transport_layout.setSpacing(12)
-        self.start_button = QPushButton("Start")
+        self.start_button = QPushButton(T("Start"))
         self.start_button.setObjectName("start")
-        self.stop_button = QPushButton("Stop")
+        self.stop_button = QPushButton(T("Stop"))
         self.stop_button.setEnabled(False)
         self.start_button.setEnabled(False)
         self.start_button.clicked.connect(self._start)
@@ -282,7 +282,7 @@ class MainWindow(QMainWindow):
         self.stop_button.setMinimumHeight(44)
         transport_layout.addWidget(self.start_button)
         transport_layout.addWidget(self.stop_button)
-        self.status = QLabel("Status: Stopped")
+        self.status = QLabel(T("Status: Stopped"))
         self.status.setWordWrap(True)
         self.status.setObjectName("muted")
         self.status.setTextFormat(Qt.TextFormat.PlainText)
@@ -500,13 +500,13 @@ class MainWindow(QMainWindow):
         self.monitor_device.setMinimumWidth(240)
         self.monitor_device.setToolTip(T("モニター音声を鳴らすデバイス。マイクや出力先とは別のもの"
                                        "（ヘッドホン等）を選んでください。"))
-        self.monitor_toggle = QPushButton("Monitor OFF")
+        self.monitor_toggle = QPushButton(T("Monitor OFF"))
         self.monitor_toggle.setCheckable(True)
         self.monitor_toggle.blockSignals(True)
         self.monitor_toggle.setChecked(self.settings.monitor)
         self.monitor_toggle.blockSignals(False)
         if self.settings.monitor:
-            self.monitor_toggle.setText("Monitor ON")
+            self.monitor_toggle.setText(T("Monitor ON"))
         self.monitor_toggle.setMinimumHeight(34)
         self.monitor_toggle.setToolTip(T("変換後の音声を別デバイス（ヘッドホン等）で聴きます。\n"
                                        "停止中でも変換中でも切り替えられます。\n"
@@ -555,7 +555,7 @@ class MainWindow(QMainWindow):
         for rate in SAMPLE_RATES:
             self.rate.addItem(f"{rate} Hz", rate)
         self.rate.setCurrentIndex(self.rate.findData(self.settings.sample_rate))
-        options.addRow("Sample Rate", self.rate)
+        options.addRow(T("Sample Rate"), self.rate)
         self.buffer = QComboBox()
         for frames in BUFFERS:
             self.buffer.addItem(f"{frames} samples", frames)
@@ -2138,7 +2138,7 @@ class MainWindow(QMainWindow):
                                self.tune_floor, self.tune_excess, self.tune_mid,
                                self.tune_match, self.tune_ptrans, self.tune_pcap,
                                self.tune_level, self.tune_combined, self.tune_reset)
-        self.ai_status = QLabel('AI Status: Not Loaded')
+        self.ai_status = QLabel(T('AI Status: Not Loaded'))
         self.ai_status.setWordWrap(True)
         self.ai_status.setTextFormat(Qt.TextFormat.PlainText)
         self.ai_natural = QPushButton(T('標準ボイスで推奨設定を適用'))
@@ -2311,12 +2311,12 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.dsp_switch)
         self.preset = QComboBox()
         for name in (*PRESETS, "Custom"):
-            self.preset.addItem(name)
+            self.preset.addItem(T(name))
         self.quality = QComboBox()
-        self.quality.addItem("Low Latency · 2048", "low_latency")
-        self.quality.addItem("Balanced · 4096", "balanced")
+        self.quality.addItem(T("Low Latency · 2048"), "low_latency")
+        self.quality.addItem(T("Balanced · 4096"), "balanced")
         self.quality.setToolTip(T("解析窓の選択はStop後に変更。Pitch / Formant / Presetは実行中も変更可能。"))
-        for name, combo in (("Preset", self.preset), ("DSP Quality", self.quality)):
+        for name, combo in ((T("Preset"), self.preset), (T("DSP Quality"), self.quality)):
             combo.setMinimumHeight(34)
             layout.addWidget(self._labelled_row(name, combo))
         self.pitch, self.pitch_label = self._slider(layout, "Pitch", -120, 120, 30)
@@ -2900,7 +2900,7 @@ class MainWindow(QMainWindow):
         if not hasattr(self, 'monitor_toggle'):
             return
         active = self.monitor_toggle.isChecked()
-        self.monitor_toggle.setText('Monitor ON' if active else 'Monitor OFF')
+        self.monitor_toggle.setText(T('Monitor ON') if active else T('Monitor OFF'))
         self.monitor_volume_label.setText(f'{self.monitor_volume.value()/10:+.1f} dB')
         device = self.monitor_device.currentData()
         output = self.output_device.currentData() if hasattr(self, 'output_device') else None
@@ -3234,7 +3234,7 @@ class MainWindow(QMainWindow):
     def _refresh_devices(self):
         self._capture_settings()
         self._pending = True
-        self.status.setText("Status: Loading devices")
+        self.status.setText(T("Status: Loading devices"))
         self._set_controls(False)
         self._pending_request = self.controller.refresh_devices()
 
@@ -3309,7 +3309,7 @@ class MainWindow(QMainWindow):
         self._save_settings()
         self._pending = True
         self._set_controls(False)
-        self.status.setText("Status: Starting")
+        self.status.setText(T("Status: Starting"))
         self._pending_request = self.controller.start(EngineConfig(
             input_device, output_device, self.rate.currentData(), self.buffer.currentData(),
             monitor=self.monitor_toggle.isChecked(),
@@ -3321,7 +3321,7 @@ class MainWindow(QMainWindow):
             return
         self._pending = True
         self._set_controls(False)
-        self.status.setText("Status: Stopping")
+        self.status.setText(T("Status: Stopping"))
         self._pending_request = self.controller.stop()
 
     def _set_controls(self, stopped):
@@ -3402,10 +3402,10 @@ class MainWindow(QMainWindow):
             suffix = f" · {snapshot.error}" if snapshot.error else ""
             if self.router and self.mode.currentData() == 'ai_voice':
                 bridge = self.router.ai.bridge
-                suffix += f" · AI: {bridge.status}"
+                suffix += T(" · AI: ") + T(bridge.status)
                 if bridge.status != 'Ready' or self.rate.currentData() != 48000:
-                    suffix += ' · Fallback: Original'
-            self.status.setText(f"Status: {snapshot.state}{suffix}")
+                    suffix += T(" · Fallback: Original")
+            self.status.setText(T("Status: ") + T(str(snapshot.state)) + suffix)
             stopped = snapshot.state in ("Stopped", "Error")
             busy = snapshot.state in ("Starting", "Stopping", "Loading devices", "Restart required")
             self._set_controls(stopped)
@@ -3455,14 +3455,14 @@ class MainWindow(QMainWindow):
         callback_stats = self.controller.engine.performance.snapshot()
         if self.router:
             ai = self.router.ai.bridge.snapshot()
-            fallback = (' · Fallback: Original' if self.mode.currentData() == 'ai_voice' and
+            fallback = (T(' · Fallback: Original') if self.mode.currentData() == 'ai_voice' and
                         (ai['status'] != 'Ready' or self.rate.currentData() != 48000) else '')
             if ai.get('delivery')=='utterance' and fallback:fallback=T(' · 発話出力は無音')
-            self.ai_status.setText(f"AI Status: {ai['status']}{fallback}\n{ai['error']}")
+            self.ai_status.setText(T("AI Status: ") + T(str(ai['status'])) + fallback + "\n" + str(ai['error'] or ""))
             health = (realtime_health(ai,callback_stats,1000*self.buffer.currentData()/self.rate.currentData())
                       if self.mode.currentData()=='ai_voice' else self.mode.currentText())
             prosody=ai['prosody']
-            self.health.setText('Realtime Health: '+health+' · '+prosody['health'])
+            self.health.setText(T('Realtime Health: ')+health+' · '+prosody['health'])
             # Progress belongs to a live run: while stopped this line would claim a
             # recording that is not happening.
             if ai.get('delivery')=='utterance' and self.controller.engine.running:

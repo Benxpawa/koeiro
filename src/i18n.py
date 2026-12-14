@@ -23,7 +23,10 @@ def T(text):
     """界面显示用。返回译文，没有译文就返回原文。"""
     if not ENABLED or not isinstance(text, str):
         return text
-    return _ZH.get(text, text)
+    found = _ZH.get(text)
+    if found is None:
+        found = _ZH_FMT.get(text)
+    return text if found is None else found
 
 
 Tf = T
